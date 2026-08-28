@@ -1,0 +1,130 @@
+/* General */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f5f5;
+    margin: 0;
+    padding: 0;
+}
+
+/* Navigation Bar */
+.navbar {
+    background-color: #530370 !important;
+}
+
+/* Hero Section */
+.container {
+    text-align: center;
+    margin-top: 100px;
+}
+
+/* Heading */
+h1 {
+    color: #530370;
+    font-size: 60px;
+    font-weight: bold;
+}
+
+/* Subtitle */
+p {
+    color: #079c63;
+    font-size: 22px;
+}
+
+/* Explore Button */
+.explore-btn {
+    background-color: #530370;
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 8px;
+    font-size: 18px;
+}
+
+.explore-btn:hover {
+    background-color: #079c63;
+}
+.hero-image{
+    width: 100%;
+    max-width: 700px;
+    height: auto;
+    border-radius: 15px;
+}
+/* Why Choose EduNova */
+
+h2{
+    color:#530370;
+    font-size:40px;
+    font-weight:bold;
+}
+
+.card{
+    border:none;
+    border-radius:15px;
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-10px);
+}
+
+.card h4{
+    color:#530370;
+    margin-top:10px;
+}
+
+.card p{
+    color:#555;
+    font-size:17px;
+}
+
+.card h1{
+    font-size:55px;
+}
+
+/*grammar*/
+.card-img-top{
+    height:200px;
+    object-fit:cover;
+}
+
+.card{
+    border:none;
+    border-radius:15px;
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-8px);
+}
+/*quiz*/
+.form-check{
+    text-align: left;
+    margin-bottom: 12px;
+}
+
+.form-check-input{
+    margin-right: 8px;
+}
+
+.form-check-label{
+    font-size: 18px;
+    cursor: pointer;
+}
+/* Card Hover */
+.card{
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-8px);
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+
+/* Button Hover */
+.explore-btn{
+    transition:0.3s;
+}
+
+.explore-btn:hover{
+    transform:scale(1.05);
+}

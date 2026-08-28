@@ -1,0 +1,456 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Student Dashboard - EduNova</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+
+</head>
+
+
+<body>
+
+
+<!-- NAVBAR -->
+
+<nav class="navbar navbar-expand-lg navbar-dark">
+
+    <div class="container">
+
+        <a class="navbar-brand"
+           href="student-dashboard.html">
+
+            EduNova
+
+        </a>
+
+
+        <ul class="navbar-nav ms-auto">
+
+            <li class="nav-item">
+
+                <a class="nav-link active"
+                   href="student-dashboard.html">
+
+                    Dashboard
+
+                </a>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <a class="nav-link"
+                   href="courses.html">
+
+                    Courses
+
+                </a>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <a class="nav-link"
+                   href="my-courses.html">
+
+                    My Courses
+
+                </a>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <a class="nav-link"
+                   href="quiz.html">
+
+                    Quiz
+
+                </a>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <a class="nav-link"
+                   href="assignment.html">
+
+                    Assignment
+
+                </a>
+
+            </li>
+
+
+            <li class="nav-item">
+
+                <a class="nav-link"
+                   href="#"
+                   onclick="logout()">
+
+                    Logout
+
+                </a>
+
+            </li>
+
+        </ul>
+
+    </div>
+
+</nav>
+
+
+
+<!-- WELCOME -->
+
+<div class="container mt-5">
+
+    <h2>
+        Welcome, <span id="studentName">Student</span> 👋
+    </h2>
+
+    <p>
+        Continue your learning journey with EduNova.
+    </p>
+
+</div>
+
+
+
+<!-- DASHBOARD CARDS -->
+
+<div class="container mt-4">
+
+    <div class="row">
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow text-center p-3">
+
+                <h3>📚</h3>
+
+                <h5>My Courses</h5>
+
+                <p>View your enrolled courses</p>
+
+                <a href="my-courses.html"
+                   class="btn explore-btn">
+
+                    View My Courses
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow text-center p-3">
+
+                <h3>📝</h3>
+
+                <h5>Assignments</h5>
+
+                <p>3 Pending</p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow text-center p-3">
+
+                <h3>📊</h3>
+
+                <h5>Progress</h5>
+
+                <p>75% Completed</p>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card shadow text-center p-3">
+
+                <h3>🏆</h3>
+
+                <h5>Certificates</h5>
+
+                <p>2 Earned</p>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+
+<!-- MY COURSES -->
+
+<div class="container mt-5">
+
+    <h2 class="text-center">
+        My Courses
+    </h2>
+
+    <p class="text-center">
+        Courses you have enrolled in
+    </p>
+
+
+    <div
+        class="row mt-4"
+        id="myCourses">
+
+        <p class="text-center">
+            Loading your courses...
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<!-- FOOTER -->
+
+<footer
+    class="text-white text-center p-3 mt-5"
+    style="background:#530370;">
+
+    © 2026 EduNova | Smart Online Learning Platform
+
+</footer>
+
+
+
+<script>
+
+// ===============================
+// CHECK LOGIN
+// ===============================
+
+const studentEmail =
+    localStorage.getItem("studentEmail");
+
+const studentName =
+    localStorage.getItem("studentName");
+
+
+if (!studentEmail) {
+
+    alert("Please login first.");
+
+    window.location.href =
+        "login.html";
+
+}
+
+
+// Show student name
+
+if (studentName) {
+
+    document.getElementById("studentName").innerText =
+        studentName;
+
+}
+
+
+// ===============================
+// LOAD MY COURSES
+// ===============================
+
+async function loadMyCourses() {
+
+    try {
+
+        const response = await fetch(
+            "/my-courses?email=" +
+            encodeURIComponent(studentEmail)
+        );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to load courses"
+            );
+
+        }
+
+
+        const courses =
+            await response.json();
+
+
+        const courseList =
+            document.getElementById("myCourses");
+
+
+        // No enrolled courses
+
+        if (courses.length === 0) {
+
+            courseList.innerHTML = `
+
+                <div class="col-12 text-center">
+
+                    <h5>
+                        You have not enrolled in any course yet.
+                    </h5>
+
+                    <a
+                        href="courses.html"
+                        class="btn explore-btn mt-3">
+
+                        Browse Courses
+
+                    </a>
+
+                </div>
+
+            `;
+
+            return;
+
+        }
+
+
+        // Display courses
+
+        courseList.innerHTML = "";
+
+
+        courses.forEach(course => {
+
+            courseList.innerHTML += `
+
+                <div class="col-md-4 mb-4">
+
+                    <div class="card shadow h-100">
+
+                        <div class="card-body text-center">
+
+                            <h4>
+                                ${course.title}
+                            </h4>
+
+                            <p>
+                                ${course.description}
+                            </p>
+
+                            <p>
+                                <strong>
+                                    Category:
+                                </strong>
+
+                                ${course.category}
+
+                            </p>
+
+                            <p>
+                                <strong>
+                                    Progress:
+                                </strong>
+
+                                Not Started
+                            </p>
+
+
+                            <a
+                                href="course-details.html?id=${course._id}"
+                                class="btn explore-btn">
+
+                                Continue Learning
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            `;
+
+        });
+
+
+    } catch (error) {
+
+        console.log(error);
+
+        document.getElementById("myCourses").innerHTML = `
+
+            <p class="text-center text-danger">
+
+                ❌ Unable to load your courses.
+
+            </p>
+
+        `;
+
+    }
+
+}
+
+
+// ===============================
+// LOGOUT
+// ===============================
+
+function logout() {
+
+    localStorage.removeItem("studentEmail");
+
+    localStorage.removeItem("studentName");
+
+    localStorage.removeItem("userRole");
+
+    window.location.href =
+        "login.html";
+
+}
+
+
+// Load courses
+
+loadMyCourses();
+
+</script>
+
+
+</body>
+
+</html>
