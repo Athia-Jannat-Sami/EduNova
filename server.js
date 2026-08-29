@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const User = require("./models/User");
@@ -9,7 +11,7 @@ const app = express();
 const PORT = 3000;
 
 // Connect to MongoDB
-mongoose.connect("mongodb://127.0.0.1:27017/edunova")
+mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log("✅ MongoDB Connected Successfully");
     })
@@ -17,7 +19,6 @@ mongoose.connect("mongodb://127.0.0.1:27017/edunova")
         console.log("❌ MongoDB Connection Error");
         console.error(err);
     });
-
 // Middleware
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
