@@ -184,6 +184,7 @@
                 </p>
 
                 <textarea
+                    name="question1"
                     class="form-control"
                     rows="6"
                     placeholder="Write your five sentences here..."
@@ -223,6 +224,7 @@
 
                         <input
                             type="text"
+                            name="question2"
                             class="form-control"
                             placeholder="Your answer"
                             required>
@@ -238,6 +240,7 @@
 
                         <input
                             type="text"
+                            name="question2"
                             class="form-control"
                             placeholder="Your answer"
                             required>
@@ -253,6 +256,7 @@
 
                         <input
                             type="text"
+                            name="question2"
                             class="form-control"
                             placeholder="Your answer"
                             required>
@@ -268,6 +272,7 @@
 
                         <input
                             type="text"
+                            name="question2"
                             class="form-control"
                             placeholder="Your answer"
                             required>
@@ -283,6 +288,7 @@
 
                         <input
                             type="text"
+                            name="question2"
                             class="form-control"
                             placeholder="Your answer"
                             required>
@@ -335,6 +341,7 @@
 
                         <input
                             type="text"
+                            name="noun"
                             class="form-control"
                             placeholder="Enter noun"
                             required>
@@ -350,6 +357,7 @@
 
                         <input
                             type="text"
+                            name="verb"
                             class="form-control"
                             placeholder="Enter verb"
                             required>
@@ -365,6 +373,7 @@
 
                         <input
                             type="text"
+                            name="adjective"
                             class="form-control"
                             placeholder="Enter adjective"
                             required>
@@ -381,7 +390,8 @@
         <!-- SUBMIT -->
 
         <div class="text-center mb-5">
-
+            <!-- Assignment Result -->
+            <div id="assignmentResult" class="mt-4"></div>
             <button
                 type="submit"
                 class="btn explore-btn px-5 py-2">
@@ -410,33 +420,145 @@
 
 <!-- ================= JAVASCRIPT ================= -->
 
+
 <script>
 
-function logout() {
+// LOGOUT USING SERVER SESSION
+async function logout() {
 
-    localStorage.removeItem("studentEmail");
-    localStorage.removeItem("studentName");
+    try {
 
-    window.location.href = "login.html";
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+
+        window.location.href = "login.html";
+
+    } catch (error) {
+
+        console.error("Logout error:", error);
+        alert("Unable to logout. Please try again.");
+
+    }
 
 }
 
-
+// SUBMIT ASSIGNMENT
 document
     .getElementById("assignmentForm")
-    .addEventListener("submit", function(event) {
+    .addEventListener("submit", async function(event) {
 
         event.preventDefault();
 
-        alert(
-            "✅ Assignment submitted successfully!"
-        );
+        const form = event.target;
 
-        this.reset();
+        // Get course title from URL
+        const params = new URLSearchParams(window.location.search);
+
+        const courseTitle =
+            params.get("course") || "English Grammar Mastery";
+
+        // Get Question 1 answers
+        const question1 = form.querySelector(
+            '[name="question1"]'
+        ).value;
+
+        const sentences = question1
+            .split(/(?<=[.!?])\s+/)
+            .map(sentence => sentence.trim())
+            .filter(sentence => sentence.length > 0);
+
+        // Get Question 2 answers
+        const question2 = Array.from(
+            form.querySelectorAll('[name="question2"]')
+        ).map(input => input.value.trim());
+
+        // Get Question 3 answers
+        const question3 = {
+            noun: form.querySelector('[name="noun"]').value.trim(),
+            verb: form.querySelector('[name="verb"]').value.trim(),
+            adjective: form.querySelector('[name="adjective"]').value.trim()
+        };
+
+        // Prepare answers for backend
+        const answers = {
+            question1: sentences,
+            question2: question2,
+            question3: question3
+        };
+
+        try {
+
+            const response = await fetch(
+                "/api/assignment/submit",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    credentials: "same-origin",
+
+                    body: JSON.stringify({
+                        courseTitle: courseTitle,
+                        answers: answers
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+
+                alert(
+                    result.message ||
+                    "Assignment submission failed."
+                );
+
+                return;
+            }
+
+            // Display result
+            const feedbackArea = document.getElementById(
+                "assignmentResult"
+            );
+
+            feedbackArea.innerHTML = `
+                <div class="alert alert-success text-start">
+
+                    <h4>Assignment Result</h4>
+
+                    <h5>Score: ${result.score}/10</h5>
+
+                    <h5>Percentage: ${result.percentage}%</h5>
+
+                    <hr>
+
+                    ${result.feedback.map(item =>
+                        `<p>${item}</p>`
+                    ).join("")}
+
+                </div>
+            `;
+
+            alert("Assignment submitted successfully!");
+
+            form.reset();
+
+        } catch (error) {
+
+            console.error("Assignment error:", error);
+
+            alert("Server error. Please try again.");
+
+        }
 
     });
 
 </script>
+
 
 </body>
 

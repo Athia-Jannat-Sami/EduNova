@@ -7,7 +7,10 @@ const session = require("express-session");
 const User = require("./models/User");
 const Course = require("./models/Course");
 const Enrollment = require("./models/Enrollment");
+const AssignmentSubmission = require("./models/AssignmentSubmission");
 const path = require("path");
+
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -1172,7 +1175,357 @@ app.get("/api/quiz", requireStudent, async (req, res) => {
         });
     }
 });
+// ASSIGNMENT QUESTION BANK
 
+const assignmentQuestionBanks = {
+
+    "English Grammar Mastery": {
+        type: "grammar",
+        totalMarks: 10
+    },
+
+    "Daily Use English": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "How do you greet someone in the morning?",
+                options: ["Good night", "Good morning", "Goodbye", "See you"],
+                answer: "Good morning",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "What do you say when someone helps you?",
+                options: ["Sorry", "Welcome", "Thank you", "Goodbye"],
+                answer: "Thank you",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "Which sentence is correct?",
+                options: [
+                    "I goes to school.",
+                    "I go to school.",
+                    "I going school.",
+                    "I gone school."
+                ],
+                answer: "I go to school.",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "What is the opposite of 'Happy'?",
+                options: ["Glad", "Joyful", "Sad", "Excited"],
+                answer: "Sad",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "How do you politely ask for help?",
+                options: [
+                    "Help me now!",
+                    "Could you please help me?",
+                    "Go away.",
+                    "Be quiet."
+                ],
+                answer: "Could you please help me?",
+                marks: 2
+            }
+        ]
+    },
+
+    "IELTS Writing": {
+        type: "teacher-review",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "Write an essay of approximately 250 words on the advantages and disadvantages of online education.",
+                marks: 10
+            }
+        ]
+    },
+
+    "IELTS Speaking": {
+        type: "teacher-review",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "Describe your hometown. Include where it is, what it is famous for, and why you like it.",
+                marks: 10
+            }
+        ]
+    },
+
+    "IELTS Reading": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "What is the main purpose of a reading passage?",
+                options: [
+                    "To communicate information",
+                    "To calculate numbers",
+                    "To draw pictures",
+                    "To play music"
+                ],
+                answer: "To communicate information",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "What does 'rapid' mean?",
+                options: ["Slow", "Fast", "Weak", "Quiet"],
+                answer: "Fast",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "Which skill helps identify the main idea quickly?",
+                options: ["Scanning", "Skimming", "Speaking", "Writing"],
+                answer: "Skimming",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "What does 'ancient' mean?",
+                options: ["Modern", "New", "Very old", "Future"],
+                answer: "Very old",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "What is a synonym?",
+                options: [
+                    "A word with a similar meaning",
+                    "A word with opposite meaning",
+                    "A punctuation mark",
+                    "A sentence"
+                ],
+                answer: "A word with a similar meaning",
+                marks: 2
+            }
+        ]
+    },
+
+    "IELTS Listening": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "Which skill is most important in IELTS Listening?",
+                options: [
+                    "Understanding spoken information",
+                    "Drawing diagrams",
+                    "Writing essays",
+                    "Reading silently"
+                ],
+                answer: "Understanding spoken information",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "What should you do before listening to a recording?",
+                options: [
+                    "Read the questions",
+                    "Close the book",
+                    "Ignore the instructions",
+                    "Start writing randomly"
+                ],
+                answer: "Read the questions",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "What is a synonym of 'begin'?",
+                options: ["Finish", "Start", "Stop", "Leave"],
+                answer: "Start",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "Which information is commonly tested?",
+                options: [
+                    "Names and numbers",
+                    "Drawing skills",
+                    "Physical strength",
+                    "Painting styles"
+                ],
+                answer: "Names and numbers",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "What should you do if you miss an answer?",
+                options: [
+                    "Stop listening",
+                    "Continue with the next question",
+                    "Leave the test",
+                    "Ignore the remaining audio"
+                ],
+                answer: "Continue with the next question",
+                marks: 2
+            }
+        ]
+    },
+
+    "English Vocabulary Builder": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "What is the synonym of 'Happy'?",
+                options: ["Sad", "Joyful", "Angry", "Tired"],
+                answer: "Joyful",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "What is the opposite of 'Expand'?",
+                options: ["Grow", "Increase", "Shrink", "Develop"],
+                answer: "Shrink",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "What does 'Generous' mean?",
+                options: [
+                    "Willing to give",
+                    "Very angry",
+                    "Always late",
+                    "Very lazy"
+                ],
+                answer: "Willing to give",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "What is the synonym of 'Quick'?",
+                options: ["Slow", "Rapid", "Weak", "Dull"],
+                answer: "Rapid",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "What is the opposite of 'Ancient'?",
+                options: ["Old", "Historic", "Modern", "Past"],
+                answer: "Modern",
+                marks: 2
+            }
+        ]
+    },
+
+    "Tongue Twisters": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "Which sentence is a tongue twister?",
+                options: [
+                    "The sun is bright.",
+                    "She sells seashells by the seashore.",
+                    "I like apples.",
+                    "This is my book."
+                ],
+                answer: "She sells seashells by the seashore.",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "Which sound is repeated in 'Peter Piper picked a peck of pickled peppers'?",
+                options: ["B", "P", "T", "M"],
+                answer: "P",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "What is the main purpose of tongue twisters?",
+                options: [
+                    "Improve pronunciation",
+                    "Teach mathematics",
+                    "Improve drawing",
+                    "Learn geography"
+                ],
+                answer: "Improve pronunciation",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "Which word completes the phrase: 'How much wood would a woodchuck ____?'",
+                options: ["Eat", "Chuck", "Read", "Write"],
+                answer: "Chuck",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "Tongue twisters mainly help improve which skill?",
+                options: [
+                    "Pronunciation and fluency",
+                    "Cooking",
+                    "Swimming",
+                    "Drawing"
+                ],
+                answer: "Pronunciation and fluency",
+                marks: 2
+            }
+        ]
+    },
+
+    "Kids English Learning": {
+        type: "objective",
+        totalMarks: 10,
+        questions: [
+            {
+                id: "q1",
+                question: "Which one is a fruit?",
+                options: ["Car", "Apple", "Chair", "Book"],
+                answer: "Apple",
+                marks: 2
+            },
+            {
+                id: "q2",
+                question: "How many letters are there in the English alphabet?",
+                options: ["20", "24", "26", "30"],
+                answer: "26",
+                marks: 2
+            },
+            {
+                id: "q3",
+                question: "What is the plural of 'Cat'?",
+                options: ["Cates", "Cats", "Caties", "Cat"],
+                answer: "Cats",
+                marks: 2
+            },
+            {
+                id: "q4",
+                question: "Which word is a color?",
+                options: ["Run", "Blue", "Jump", "Eat"],
+                answer: "Blue",
+                marks: 2
+            },
+            {
+                id: "q5",
+                question: "Which sentence is correct?",
+                options: [
+                    "She are happy.",
+                    "She is happy.",
+                    "She am happy.",
+                    "She be happy."
+                ],
+                answer: "She is happy.",
+                marks: 2
+            }
+        ]
+    }
+
+};
 
 // SUBMIT QUIZ - ENROLLED STUDENTS ONLY
 app.post("/api/quiz/submit", requireStudent, async (req, res) => {
@@ -1275,6 +1628,403 @@ app.post("/api/quiz/submit", requireStudent, async (req, res) => {
 
         res.status(500).json({
             message: "Unable to calculate quiz result."
+        });
+    }
+});
+
+// =====================================
+// GET ASSIGNMENT QUESTIONS
+// =====================================
+
+app.get("/api/assignment", requireStudent, async (req, res) => {
+    try {
+        const courseTitle = req.query.course;
+
+        if (!courseTitle || !assignmentQuestionBanks[courseTitle]) {
+            return res.status(404).json({
+                message: "Assignment not found."
+            });
+        }
+
+        const course = await Course.findOne({
+            title: courseTitle
+        });
+
+        if (!course) {
+            return res.status(404).json({
+                message: "Course not found."
+            });
+        }
+
+        const studentEmail = req.session.user.email;
+
+        const enrollment = await Enrollment.findOne({
+            studentEmail,
+            courseId: course._id
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                message: "You are not enrolled in this course."
+            });
+        }
+
+        const assignment = assignmentQuestionBanks[courseTitle];
+
+        if (assignment.type === "grammar") {
+            return res.json({
+                courseTitle,
+                type: "grammar",
+                totalMarks: assignment.totalMarks
+            });
+        }
+
+        const questions = assignment.questions.map(q => ({
+            id: q.id,
+            question: q.question,
+            options: q.options,
+            marks: q.marks
+        }));
+
+        res.json({
+            courseTitle,
+            type: assignment.type,
+            totalMarks: assignment.totalMarks,
+            questions
+        });
+
+    } catch (error) {
+        console.log("Get assignment error:", error);
+
+        res.status(500).json({
+            message: "Unable to load assignment."
+        });
+    }
+});
+
+
+// =====================================
+// SUBMIT ASSIGNMENT
+// =====================================
+
+app.post("/api/assignment/submit", requireStudent, async (req, res) => {
+    try {
+        const { courseTitle, answers } = req.body;
+
+        if (!courseTitle || !assignmentQuestionBanks[courseTitle]) {
+            return res.status(400).json({
+                message: "Invalid course assignment."
+            });
+        }
+
+        const assignment = assignmentQuestionBanks[courseTitle];
+
+        const studentEmail = req.session.user.email;
+
+        const course = await Course.findOne({
+            title: courseTitle
+        });
+
+        if (!course) {
+            return res.status(404).json({
+                message: "Course not found."
+            });
+        }
+
+        const enrollment = await Enrollment.findOne({
+            studentEmail,
+            courseId: course._id
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                message: "You are not enrolled in this course."
+            });
+        }
+
+        if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
+            return res.status(400).json({
+                message: "Please submit valid answers."
+            });
+        }
+
+        // =====================================
+        // GRAMMAR ASSIGNMENT
+        // =====================================
+
+        if (assignment.type === "grammar") {
+
+            const {
+                question1,
+                question2,
+                question3
+            } = answers;
+
+            if (
+                !Array.isArray(question1) ||
+                question1.length !== 5 ||
+                !Array.isArray(question2) ||
+                question2.length !== 5 ||
+                !question3 ||
+                typeof question3 !== "object" ||
+                Array.isArray(question3) ||
+                typeof question3.noun !== "string" ||
+                typeof question3.verb !== "string" ||
+                typeof question3.adjective !== "string"
+            ) {
+                return res.status(400).json({
+                    message: "Please complete all assignment questions."
+                });
+            }
+
+            const allAnswers = [
+                ...question1,
+                ...question2,
+                question3.noun,
+                question3.verb,
+                question3.adjective
+            ];
+
+            if (allAnswers.some(a =>
+                typeof a !== "string" || !a.trim()
+            )) {
+                return res.status(400).json({
+                    message: "Please fill in all answers."
+                });
+            }
+
+            let score = 0;
+            const feedback = [];
+
+            // Q1: Five sentences = 4 marks
+            const sentenceText = question1.join(" ");
+
+            const sentences = sentenceText
+                .split(/[.!?]+/)
+                .filter(s => s.trim().length > 0);
+
+            const sentenceMarks = Math.min(sentences.length, 5) * 0.8;
+
+            score += sentenceMarks;
+
+            feedback.push(
+                `Q1: ${sentenceMarks.toFixed(1)}/4 marks.`
+            );
+
+            // Q2: Plural answers = 4 marks
+            const correctPlurals = [
+                "children",
+                "books",
+                "women",
+                "men",
+                "boxes"
+            ];
+
+            let pluralMarks = 0;
+
+            question2.forEach((answer, index) => {
+                if (
+                    answer.trim().toLowerCase() ===
+                    correctPlurals[index]
+                ) {
+                    pluralMarks += 0.8;
+                }
+            });
+
+            score += pluralMarks;
+
+            feedback.push(
+                `Q2: ${pluralMarks.toFixed(1)}/4 marks.`
+            );
+
+            // Q3: Noun, verb and adjective = 2 marks
+            const nounAnswer = question3.noun
+                .trim().toLowerCase().replace(/[.,]/g, "");
+
+            const verbAnswer = question3.verb
+                .trim().toLowerCase().replace(/[.,]/g, "");
+
+            const adjectiveAnswer = question3.adjective
+                .trim().toLowerCase().replace(/[.,]/g, "");
+
+            let grammarMarks = 0;
+
+            const nouns = nounAnswer
+                .split(/[\s,]+/)
+                .filter(Boolean);
+
+            if (nouns.includes("girl") && nouns.includes("book")) {
+                grammarMarks += 1;
+            } else if (nouns.includes("girl") || nouns.includes("book")) {
+                grammarMarks += 0.5;
+            }
+
+            if (verbAnswer === "reads") {
+                grammarMarks += 0.5;
+            }
+
+            if (adjectiveAnswer === "beautiful") {
+                grammarMarks += 0.5;
+            }
+
+            score += grammarMarks;
+
+            feedback.push(
+                `Q3: ${grammarMarks.toFixed(1)}/2 marks.`
+            );
+
+            score = Math.round(score * 10) / 10;
+
+            const percentage = Math.round(
+                (score / assignment.totalMarks) * 100
+            );
+
+            const submission = new AssignmentSubmission({
+                studentEmail,
+                courseTitle,
+                answers,
+                score,
+                totalMarks: assignment.totalMarks,
+                percentage,
+                feedback
+            });
+
+            await submission.save();
+
+            return res.json({
+                message: "Assignment submitted successfully!",
+                score,
+                totalMarks: assignment.totalMarks,
+                percentage,
+                feedback,
+                status: "Graded"
+            });
+        }
+
+
+        // =====================================
+        // OBJECTIVE ASSIGNMENTS
+        // =====================================
+
+        if (assignment.type === "objective") {
+
+            const questions = assignment.questions;
+
+            if (
+                Object.keys(answers).length !== questions.length ||
+                questions.some(q =>
+                    typeof answers[q.id] !== "string" ||
+                    !answers[q.id].trim()
+                ) ||
+                Object.keys(answers).some(id =>
+                    !questions.some(q => q.id === id)
+                )
+            ) {
+                return res.status(400).json({
+                    message: "Please answer all questions."
+                });
+            }
+
+            let score = 0;
+            const feedback = [];
+
+            questions.forEach(q => {
+                const correct =
+                    answers[q.id].trim().toLowerCase() ===
+                    q.answer.trim().toLowerCase();
+
+                if (correct) {
+                    score += q.marks;
+                }
+
+                feedback.push(
+                    `${q.id}: ${correct ? "Correct" : "Incorrect"}`
+                );
+            });
+
+            const percentage = Math.round(
+                (score / assignment.totalMarks) * 100
+            );
+
+            const submission = new AssignmentSubmission({
+                studentEmail,
+                courseTitle,
+                answers,
+                score,
+                totalMarks: assignment.totalMarks,
+                percentage,
+                feedback
+            });
+
+            await submission.save();
+
+            return res.json({
+                message: "Assignment submitted and graded successfully!",
+                score,
+                totalMarks: assignment.totalMarks,
+                percentage,
+                feedback,
+                status: "Graded"
+            });
+        }
+
+
+        // =====================================
+        // IELTS WRITING / SPEAKING
+        // TEACHER REVIEW
+        // =====================================
+
+        if (assignment.type === "teacher-review") {
+
+            const questions = assignment.questions;
+
+            if (
+                Object.keys(answers).length !== questions.length ||
+                questions.some(q =>
+                    typeof answers[q.id] !== "string" ||
+                    !answers[q.id].trim()
+                ) ||
+                Object.keys(answers).some(id =>
+                    !questions.some(q => q.id === id)
+                )
+            ) {
+                return res.status(400).json({
+                    message: "Please complete all questions."
+                });
+            }
+
+            const submission = new AssignmentSubmission({
+                studentEmail,
+                courseTitle,
+                answers,
+                score: 0,
+                totalMarks: assignment.totalMarks,
+                percentage: 0,
+                feedback: [
+                    "Submitted successfully. Awaiting teacher review."
+                ]
+            });
+
+            await submission.save();
+
+            return res.json({
+                message: "Assignment submitted successfully!",
+                status: "Pending teacher review",
+                feedback: [
+                    "Your submission is waiting for teacher evaluation."
+                ]
+            });
+        }
+
+        return res.status(400).json({
+            message: "Unsupported assignment type."
+        });
+
+    } catch (error) {
+        console.log("Assignment submission error:", error);
+
+        res.status(500).json({
+            message: "Unable to submit assignment."
         });
     }
 });
