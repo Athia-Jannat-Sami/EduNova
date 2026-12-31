@@ -1,4 +1,4 @@
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 
@@ -19,9 +19,7 @@
 
 </head>
 
-
 <body>
-
 
 <!-- NAVBAR -->
 
@@ -31,79 +29,59 @@
 
         <a class="navbar-brand"
            href="student-dashboard.html">
-
             EduNova
-
         </a>
-
 
         <ul class="navbar-nav ms-auto">
 
             <li class="nav-item">
-
                 <a class="nav-link active"
                    href="student-dashboard.html">
-
                     Dashboard
-
                 </a>
-
             </li>
 
-
             <li class="nav-item">
-
                 <a class="nav-link"
                    href="courses.html">
-
                     Courses
-
                 </a>
-
             </li>
 
-
             <li class="nav-item">
-
                 <a class="nav-link"
                    href="my-courses.html">
-
                     My Courses
-
                 </a>
-
             </li>
 
-
             <li class="nav-item">
-
                 <a class="nav-link"
                    href="quiz.html">
-
                     Quiz
-
                 </a>
-
             </li>
 
-
             <li class="nav-item">
-                <a class="nav-link" href="my-assignments.html">
+                <a class="nav-link"
+                   href="my-assignments.html">
                     My Assignments
                 </a>
             </li>
 
+            <li class="nav-item">
+                <a class="nav-link"
+                   href="assignment-results.html">
+                    Assignment Results
+                </a>
+            </li>
 
             <li class="nav-item">
-
                 <a class="nav-link"
                    href="#"
-                   onclick="logout()">
-
+                   onclick="logout(); return false;">
                     Logout
-
                 </a>
-
             </li>
 
         </ul>
@@ -111,7 +89,6 @@
     </div>
 
 </nav>
-
 
 
 <!-- WELCOME -->
@@ -129,17 +106,15 @@
 </div>
 
 
-
 <!-- DASHBOARD CARDS -->
 
 <div class="container mt-4">
 
     <div class="row">
 
+        <div class="col-md-3 mb-3">
 
-        <div class="col-md-3">
-
-            <div class="card shadow text-center p-3">
+            <div class="card shadow text-center p-3 h-100">
 
                 <h3>📚</h3>
 
@@ -149,9 +124,7 @@
 
                 <a href="my-courses.html"
                    class="btn explore-btn">
-
                     View My Courses
-
                 </a>
 
             </div>
@@ -159,24 +132,29 @@
         </div>
 
 
-        <div class="col-md-3">
+        <div class="col-md-3 mb-3">
 
-            <div class="card shadow text-center p-3">
+            <div class="card shadow text-center p-3 h-100">
 
                 <h3>📝</h3>
 
                 <h5>Assignments</h5>
 
-                <p>3 Pending</p>
+                <p>View and submit your assignments.</p>
+
+                <a href="my-assignments.html"
+                   class="btn explore-btn">
+                    View Assignments
+                </a>
 
             </div>
 
         </div>
 
 
-        <div class="col-md-3">
+        <div class="col-md-3 mb-3">
 
-            <div class="card shadow text-center p-3">
+            <div class="card shadow text-center p-3 h-100">
 
                 <h3>📊</h3>
 
@@ -189,9 +167,9 @@
         </div>
 
 
-        <div class="col-md-3">
+        <div class="col-md-3 mb-3">
 
-            <div class="card shadow text-center p-3">
+            <div class="card shadow text-center p-3 h-100">
 
                 <h3>🏆</h3>
 
@@ -203,11 +181,34 @@
 
         </div>
 
-
     </div>
 
 </div>
 
+
+<!-- ASSIGNMENT RESULTS SHORTCUT -->
+
+<div class="container mt-4">
+
+    <div class="card shadow text-center p-4">
+
+        <h3>📋 Assignment Results</h3>
+
+        <p>
+            Check your assignment marks and teacher feedback.
+        </p>
+
+        <div>
+            <a href="assignment-results.html"
+               class="btn text-white"
+               style="background:#530370;">
+                View Results
+            </a>
+        </div>
+
+    </div>
+
+</div>
 
 
 <!-- MY COURSES -->
@@ -222,10 +223,7 @@
         Courses you have enrolled in
     </p>
 
-
-    <div
-        class="row mt-4"
-        id="myCourses">
+    <div class="row mt-4" id="myCourses">
 
         <p class="text-center">
             Loading your courses...
@@ -234,7 +232,6 @@
     </div>
 
 </div>
-
 
 
 <!-- FOOTER -->
@@ -248,36 +245,44 @@
 </footer>
 
 
-
 <script>
 
 // ===============================
-// CHECK LOGIN
+// CHECK LOGIN USING SESSION
 // ===============================
 
-const studentEmail =
-    localStorage.getItem("studentEmail");
+async function checkLogin() {
 
-const studentName =
-    localStorage.getItem("studentName");
+    try {
 
+        const response = await fetch("/api/auth/me", {
+            credentials: "same-origin"
+        });
 
-if (!studentEmail) {
+        const user = await response.json();
 
-    alert("Please login first.");
+        if (!response.ok || user.role !== "Student") {
 
-    window.location.href =
-        "login.html";
+            window.location.href = "login.html";
 
-}
+            return false;
 
+        }
 
-// Show student name
+        document.getElementById("studentName").textContent =
+            user.name;
 
-if (studentName) {
+        return true;
 
-    document.getElementById("studentName").innerText =
-        studentName;
+    } catch (error) {
+
+        console.log(error);
+
+        window.location.href = "login.html";
+
+        return false;
+
+    }
 
 }
 
@@ -290,30 +295,18 @@ async function loadMyCourses() {
 
     try {
 
-        const response = await fetch(
-            "/my-courses?email=" +
-            encodeURIComponent(studentEmail)
-        );
-
+        const response = await fetch("/my-courses", {
+            credentials: "same-origin"
+        });
 
         if (!response.ok) {
-
-            throw new Error(
-                "Failed to load courses"
-            );
-
+            throw new Error("Failed to load courses.");
         }
 
-
-        const courses =
-            await response.json();
-
+        const courses = await response.json();
 
         const courseList =
             document.getElementById("myCourses");
-
-
-        // No enrolled courses
 
         if (courses.length === 0) {
 
@@ -325,12 +318,9 @@ async function loadMyCourses() {
                         You have not enrolled in any course yet.
                     </h5>
 
-                    <a
-                        href="courses.html"
-                        class="btn explore-btn mt-3">
-
+                    <a href="courses.html"
+                       class="btn explore-btn mt-3">
                         Browse Courses
-
                     </a>
 
                 </div>
@@ -341,66 +331,66 @@ async function loadMyCourses() {
 
         }
 
-
-        // Display courses
-
         courseList.innerHTML = "";
-
 
         courses.forEach(course => {
 
-            courseList.innerHTML += `
+            const column = document.createElement("div");
 
-                <div class="col-md-4 mb-4">
+            column.className = "col-md-4 mb-4";
 
-                    <div class="card shadow h-100">
+            const card = document.createElement("div");
 
-                        <div class="card-body text-center">
+            card.className = "card shadow h-100";
 
-                            <h4>
-                                ${course.title}
-                            </h4>
+            const body = document.createElement("div");
 
-                            <p>
-                                ${course.description}
-                            </p>
+            body.className = "card-body text-center";
 
-                            <p>
-                                <strong>
-                                    Category:
-                                </strong>
+            const title = document.createElement("h4");
 
-                                ${course.category}
+            title.textContent = course.title;
 
-                            </p>
+            const description = document.createElement("p");
 
-                            <p>
-                                <strong>
-                                    Progress:
-                                </strong>
+            description.textContent = course.description || "";
 
-                                Not Started
-                            </p>
+            const category = document.createElement("p");
 
+            category.textContent =
+                "Category: " + (course.category || "");
 
-                            <a
-                                href="course-details.html?id=${course._id}"
-                                class="btn explore-btn">
+            const progress = document.createElement("p");
 
-                                Continue Learning
+            progress.textContent = "Progress: Not Started";
 
-                            </a>
+            const link = document.createElement("a");
 
-                        </div>
+            link.href =
+                "course-details.html?id=" +
+                encodeURIComponent(course._id);
 
-                    </div>
+            link.className = "btn explore-btn";
 
-                </div>
+            link.textContent = "Continue Learning";
 
-            `;
+            body.appendChild(title);
+
+            body.appendChild(description);
+
+            body.appendChild(category);
+
+            body.appendChild(progress);
+
+            body.appendChild(link);
+
+            card.appendChild(body);
+
+            column.appendChild(card);
+
+            courseList.appendChild(column);
 
         });
-
 
     } catch (error) {
 
@@ -409,9 +399,7 @@ async function loadMyCourses() {
         document.getElementById("myCourses").innerHTML = `
 
             <p class="text-center text-danger">
-
-                ❌ Unable to load your courses.
-
+                Unable to load your courses.
             </p>
 
         `;
@@ -425,26 +413,45 @@ async function loadMyCourses() {
 // LOGOUT
 // ===============================
 
-function logout() {
+async function logout() {
 
-    localStorage.removeItem("studentEmail");
+    try {
 
-    localStorage.removeItem("studentName");
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
 
-    localStorage.removeItem("userRole");
+    } catch (error) {
 
-    window.location.href =
-        "login.html";
+        console.log(error);
+
+    }
+
+    window.location.href = "login.html";
 
 }
 
 
-// Load courses
+// ===============================
+// INITIALIZE DASHBOARD
+// ===============================
 
-loadMyCourses();
+async function initializeDashboard() {
+
+    const loggedIn = await checkLogin();
+
+    if (loggedIn) {
+
+        await loadMyCourses();
+
+    }
+
+}
+
+initializeDashboard();
 
 </script>
-
 
 </body>
 

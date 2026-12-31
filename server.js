@@ -2144,6 +2144,33 @@ app.post("/api/teacher/assignments/:id/grade", requireTeacher, async (req, res) 
 
 });
 
+// =====================================
+// GET STUDENT ASSIGNMENT RESULTS
+// =====================================
+
+app.get("/api/assignment/results", requireStudent, async (req, res) => {
+
+    try {
+
+        const submissions = await AssignmentSubmission.find({
+            studentEmail: req.session.user.email,
+            status: "Graded"
+        }).sort({ submittedAt: -1 });
+
+        res.json(submissions);
+
+    } catch (error) {
+
+        console.log(error);
+
+        res.status(500).json({
+            message: "Unable to load assignment results."
+        });
+
+    }
+
+});
+
 // Serve static files
 app.use(express.static(__dirname));
 
