@@ -2,13 +2,17 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
+const bcrypt = require("bcrypt");
+const session = require("express-session");
 const User = require("./models/User");
 const Course = require("./models/Course");
 const Enrollment = require("./models/Enrollment");
 const path = require("path");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+
+
 
 // Connect to MongoDB
 mongoose.connect(process.env.MONGO_URI)
@@ -22,6 +26,1258 @@ mongoose.connect(process.env.MONGO_URI)
 // Middleware
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
+app.use(session({
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: 24 * 60 * 60 * 1000
+    }
+}));
+// AUTHENTICATION MIDDLEWARE
+
+// Check whether a user is logged in
+function requireLogin(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: "Please login first."
+        });
+    }
+
+    next();
+}
+
+// Check whether the logged-in user is a Teacher
+function requireTeacher(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: "Please login first."
+        });
+    }
+
+
+
+    if (req.session.user.role !== "Teacher") {
+        return res.status(403).json({
+            message: "Access denied. Teachers only."
+        });
+    }
+
+    next();
+}
+// Check whether the logged-in user is a Student
+function requireStudent(req, res, next) {
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: "Please login first."
+        });
+    }
+
+    if (req.session.user.role !== "Student") {
+        return res.status(403).json({
+            message: "Access denied. Students only."
+        });
+    }
+
+    next();
+}
+
+
+// ===============================
+// QUIZ QUESTION BANK (BACKEND)
+// ===============================
+
+const quizQuestions = [
+    {
+        id: "q1",
+        question: 'What is the correct plural of "Child"?',
+        options: {
+            A: "Childs",
+            B: "Children",
+            C: "Childes",
+            D: "Childrens"
+        },
+        correctAnswer: "B"
+    },
+    {
+        id: "q2",
+        question: "Which sentence is grammatically correct?",
+        options: {
+            A: "She go to school every day.",
+            B: "She goes to school every day.",
+            C: "She going to school every day.",
+            D: "She gone to school every day."
+        },
+        correctAnswer: "B"
+    },
+    {
+        id: "q3",
+        question: 'What is the past tense of "Go"?',
+        options: {
+            A: "Goed",
+            B: "Gone",
+            C: "Went",
+            D: "Going"
+        },
+        correctAnswer: "C"
+    },
+    {
+        id: "q4",
+        question: "Which word is a noun?",
+        options: {
+            A: "Beautiful",
+            B: "Quickly",
+            C: "Book",
+            D: "Slowly"
+        },
+        correctAnswer: "C"
+    },
+    {
+        id: "q5",
+        question: 'Which word is a synonym of "Happy"?',
+        options: {
+            A: "Sad",
+            B: "Angry",
+            C: "Joyful",
+            D: "Weak"
+        },
+        correctAnswer: "C"
+    },
+    {
+        id: "q6",
+        question: "Choose the correct article: ___ apple.",
+        options: {
+            A: "A",
+            B: "An",
+            C: "The",
+            D: "No article"
+        },
+        correctAnswer: "B"
+    },
+    {
+        id: "q7",
+        question: "What is the opposite of 'Ancient'?",
+        options: {
+            A: "Old",
+            B: "Historic",
+            C: "Modern",
+            D: "Past"
+        },
+        correctAnswer: "C"
+    },
+    {
+        id: "q8",
+        question: "Which one is a verb?",
+        options: {
+            A: "Happiness",
+            B: "Beautiful",
+            C: "Running",
+            D: "Quickly"
+        },
+        correctAnswer: "C"
+    },
+    {
+        id: "q9",
+        question: "Choose the correct sentence.",
+        options: {
+            A: "They is playing.",
+            B: "They are playing.",
+            C: "They am playing.",
+            D: "They be playing."
+        },
+        correctAnswer: "B"
+    },
+    {
+        id: "q10",
+        question: 'What is the synonym of "Begin"?',
+        options: {
+            A: "Stop",
+            B: "Finish",
+            C: "Start",
+            D: "Close"
+        },
+        correctAnswer: "C"
+    }
+];
+
+// ===============================
+// GET QUIZ QUESTIONS
+// ===============================
+
+// QUIZ QUESTION BANKS
+const quizQuestionBanks = {
+    "English Grammar Mastery": quizQuestions,
+
+    "Daily Use English": [
+        {
+            id: "q1",
+            question: "How do you greet someone in the morning?",
+            options: {
+                A: "Good night",
+                B: "Good morning",
+                C: "Good evening",
+                D: "Goodbye"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q2",
+            question: "What do you say when someone helps you?",
+            options: {
+                A: "Sorry",
+                B: "Please",
+                C: "Thank you",
+                D: "Goodbye"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q3",
+            question: "Choose the correct response to 'How are you?'",
+            options: {
+                A: "I am fine, thank you.",
+                B: "Good night.",
+                C: "See you yesterday.",
+                D: "My name are."
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q4",
+            question: "What is the opposite of 'Please' in a polite refusal?",
+            options: {
+                A: "Yes",
+                B: "No, thank you",
+                C: "Welcome",
+                D: "Hello"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q5",
+            question: "Which phrase asks for permission?",
+            options: {
+                A: "May I come in?",
+                B: "I am leaving.",
+                C: "See you later.",
+                D: "I like it."
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q6",
+            question: "What do you say when you do not hear someone clearly?",
+            options: {
+                A: "Never mind",
+                B: "Could you repeat that, please?",
+                C: "Good luck",
+                D: "Congratulations"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q7",
+            question: "Choose the correct phrase for saying goodbye.",
+            options: {
+                A: "See you later",
+                B: "Good morning",
+                C: "How are you?",
+                D: "Nice to meet you"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q8",
+            question: "Which phrase is used to apologize?",
+            options: {
+                A: "Thank you",
+                B: "Excuse me",
+                C: "I am sorry",
+                D: "Well done"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q9",
+            question: "What is a polite way to make a request?",
+            options: {
+                A: "Give me that!",
+                B: "Could you help me, please?",
+                C: "You must do it.",
+                D: "Go away."
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q10",
+            question: "What does 'You're welcome' mean?",
+            options: {
+                A: "A response to thank you",
+                B: "A greeting",
+                C: "An apology",
+                D: "A farewell"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "IELTS Writing": [
+        {
+            id: "q1",
+            question: "Which section is commonly included in an IELTS Writing Task 2 essay?",
+            options: {
+                A: "Introduction",
+                B: "Listening script",
+                C: "Speaking recording",
+                D: "Answer sheet only"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q2",
+            question: "What should an introduction do?",
+            options: {
+                A: "Introduce the topic",
+                B: "Repeat the conclusion",
+                C: "List unrelated facts",
+                D: "Give only examples"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q3",
+            question: "Which word is a formal alternative to 'kids'?",
+            options: {
+                A: "Guys",
+                B: "Children",
+                C: "Buddies",
+                D: "Folks"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q4",
+            question: "What is a synonym of 'important'?",
+            options: {
+                A: "Significant",
+                B: "Tiny",
+                C: "Unclear",
+                D: "Weak"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q5",
+            question: "What should each body paragraph mainly contain?",
+            options: {
+                A: "One clear main idea",
+                B: "Only a title",
+                C: "Unrelated sentences",
+                D: "Only questions"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q6",
+            question: "Which linking word shows contrast?",
+            options: {
+                A: "Furthermore",
+                B: "Moreover",
+                C: "However",
+                D: "Therefore"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q7",
+            question: "Which sentence is grammatically correct?",
+            options: {
+                A: "People is important.",
+                B: "People are important.",
+                C: "People am important.",
+                D: "People be important."
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q8",
+            question: "What is the purpose of a conclusion?",
+            options: {
+                A: "Introduce a new topic",
+                B: "Summarize the main points",
+                C: "Add unrelated examples",
+                D: "Ask the reader's name"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q9",
+            question: "Which word is more suitable for formal writing?",
+            options: {
+                A: "A lot of",
+                B: "Wanna",
+                C: "Numerous",
+                D: "Gonna"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q10",
+            question: "Why should you check your essay before submitting it?",
+            options: {
+                A: "To find grammar and spelling errors",
+                B: "To make it longer only",
+                C: "To remove all paragraphs",
+                D: "To change the topic"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "IELTS Speaking": [
+        {
+            id: "q1",
+            question: "How many parts are there in the IELTS Speaking test?",
+            options: {
+                A: "Two",
+                B: "Three",
+                C: "Four",
+                D: "Five"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q2",
+            question: "What happens in IELTS Speaking Part 1?",
+            options: {
+                A: "Personal questions",
+                B: "A long lecture",
+                C: "Essay writing",
+                D: "Listening to a recording"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q3",
+            question: "What is IELTS Speaking Part 2 commonly called?",
+            options: {
+                A: "Reading test",
+                B: "Cue card",
+                C: "Grammar test",
+                D: "Dictation"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q4",
+            question: "What should you do if you do not understand a question?",
+            options: {
+                A: "Ask politely for clarification",
+                B: "Remain silent",
+                C: "Change the topic",
+                D: "Leave the room"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q5",
+            question: "Which response gives more detail?",
+            options: {
+                A: "Yes.",
+                B: "No.",
+                C: "Yes, because I enjoy learning new things.",
+                D: "Maybe."
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q6",
+            question: "What is fluency?",
+            options: {
+                A: "Speaking smoothly",
+                B: "Writing quickly",
+                C: "Reading silently",
+                D: "Memorizing spelling"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q7",
+            question: "Which phrase is useful for expressing an opinion?",
+            options: {
+                A: "In my opinion",
+                B: "Once upon a time",
+                C: "At the bottom",
+                D: "By the way only"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q8",
+            question: "What should you avoid in the speaking test?",
+            options: {
+                A: "Giving examples",
+                B: "Answering naturally",
+                C: "Memorizing every answer",
+                D: "Explaining your ideas"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q9",
+            question: "What is pronunciation?",
+            options: {
+                A: "How words are spoken",
+                B: "How words are written",
+                C: "How words are counted",
+                D: "How paragraphs are arranged"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q10",
+            question: "What is the best way to improve speaking?",
+            options: {
+                A: "Avoid speaking",
+                B: "Practice speaking regularly",
+                C: "Only memorize vocabulary",
+                D: "Never listen to English"
+            },
+            correctAnswer: "B"
+        }
+    ],
+
+    "IELTS Reading": [
+        {
+            id: "q1",
+            question: "What is the main purpose of skimming?",
+            options: {
+                A: "To understand the general idea",
+                B: "To count every word",
+                C: "To check spelling",
+                D: "To translate every sentence"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q2",
+            question: "What is scanning?",
+            options: {
+                A: "Reading every word slowly",
+                B: "Searching for specific information",
+                C: "Writing a summary",
+                D: "Listening to a passage"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q3",
+            question: "What does a synonym mean?",
+            options: {
+                A: "A word with a similar meaning",
+                B: "A word with an opposite meaning",
+                C: "A punctuation mark",
+                D: "A sentence"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q4",
+            question: "What does 'True' mean in a True/False/Not Given question?",
+            options: {
+                A: "The statement agrees with the passage",
+                B: "The passage disagrees",
+                C: "The information is missing",
+                D: "The question is incomplete"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q5",
+            question: "What does 'Not Given' mean?",
+            options: {
+                A: "The statement is definitely false",
+                B: "The passage does not provide the information",
+                C: "The statement is true",
+                D: "The answer is always option A"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q6",
+            question: "What should you read carefully in a question?",
+            options: {
+                A: "Only the first word",
+                B: "Keywords and instructions",
+                C: "Only the page number",
+                D: "Nothing"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q7",
+            question: "What is the main idea of a passage?",
+            options: {
+                A: "Its central message",
+                B: "Its longest word",
+                C: "Its page number",
+                D: "Its punctuation"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q8",
+            question: "Which skill helps you find a date quickly?",
+            options: {
+                A: "Skimming",
+                B: "Scanning",
+                C: "Speaking",
+                D: "Writing"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q9",
+            question: "What is an antonym?",
+            options: {
+                A: "A similar word",
+                B: "An opposite word",
+                C: "A phrase",
+                D: "A paragraph"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q10",
+            question: "What should you do after completing the reading questions?",
+            options: {
+                A: "Review your answers",
+                B: "Ignore the instructions",
+                C: "Change every answer",
+                D: "Stop reading the questions"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "IELTS Listening": [
+        {
+            id: "q1",
+            question: "What is the main skill tested in IELTS Listening?",
+            options: {
+                A: "Understanding spoken English",
+                B: "Writing essays",
+                C: "Drawing pictures",
+                D: "Reading novels"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q2",
+            question: "How many parts are in IELTS Listening?",
+            options: {
+                A: "Two",
+                B: "Three",
+                C: "Four",
+                D: "Five"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q3",
+            question: "What should you do before the recording starts?",
+            options: {
+                A: "Read the questions",
+                B: "Close the question paper",
+                C: "Start writing an essay",
+                D: "Ignore the instructions"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q4",
+            question: "What is a distractor in listening?",
+            options: {
+                A: "Information that may confuse the listener",
+                B: "The correct spelling",
+                C: "A paragraph title",
+                D: "A reading technique"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q5",
+            question: "Why are keywords useful?",
+            options: {
+                A: "They help you follow the information",
+                B: "They replace the recording",
+                C: "They make the audio louder",
+                D: "They remove questions"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q6",
+            question: "What should you check when writing an answer?",
+            options: {
+                A: "Spelling",
+                B: "Page color",
+                C: "Font size only",
+                D: "The speaker's clothes"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q7",
+            question: "What does a speaker's tone sometimes show?",
+            options: {
+                A: "Attitude or feeling",
+                B: "The word count",
+                C: "The page number",
+                D: "The spelling rules"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q8",
+            question: "What should you do if you miss one answer?",
+            options: {
+                A: "Keep listening for the next answer",
+                B: "Stop listening completely",
+                C: "Leave the test",
+                D: "Ignore all remaining questions"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q9",
+            question: "What does 'multiple choice' mean?",
+            options: {
+                A: "Choosing from several options",
+                B: "Writing a long essay",
+                C: "Reading aloud",
+                D: "Repeating a recording"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q10",
+            question: "Why should you follow the word limit?",
+            options: {
+                A: "Extra words may make an answer incorrect",
+                B: "It changes the audio",
+                C: "It removes the questions",
+                D: "It increases the recording speed"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "English Vocabulary Builder": [
+        {
+            id: "q1",
+            question: "What is the synonym of 'Abundant'?",
+            options: {
+                A: "Scarce",
+                B: "Plentiful",
+                C: "Empty",
+                D: "Weak"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q2",
+            question: "What is the antonym of 'Brave'?",
+            options: {
+                A: "Courageous",
+                B: "Fearless",
+                C: "Cowardly",
+                D: "Bold"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q3",
+            question: "What does 'Benevolent' mean?",
+            options: {
+                A: "Kind and generous",
+                B: "Angry",
+                C: "Careless",
+                D: "Unfriendly"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q4",
+            question: "Choose the correct meaning of 'Rapid'.",
+            options: {
+                A: "Slow",
+                B: "Fast",
+                C: "Quiet",
+                D: "Weak"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q5",
+            question: "What is the synonym of 'Begin'?",
+            options: {
+                A: "Finish",
+                B: "Stop",
+                C: "Start",
+                D: "Close"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q6",
+            question: "What does 'Fragile' mean?",
+            options: {
+                A: "Easily broken",
+                B: "Very strong",
+                C: "Very large",
+                D: "Extremely fast"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q7",
+            question: "What is the antonym of 'Ancient'?",
+            options: {
+                A: "Old",
+                B: "Historic",
+                C: "Modern",
+                D: "Past"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q8",
+            question: "What does 'Generous' mean?",
+            options: {
+                A: "Willing to give and share",
+                B: "Unkind",
+                C: "Lazy",
+                D: "Dishonest"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q9",
+            question: "Choose the synonym of 'Difficult'.",
+            options: {
+                A: "Easy",
+                B: "Simple",
+                C: "Hard",
+                D: "Clear"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q10",
+            question: "What does 'Honest' mean?",
+            options: {
+                A: "Truthful",
+                B: "Careless",
+                C: "Rude",
+                D: "Confused"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "Tongue Twisters": [
+        {
+            id: "q1",
+            question: "Which sentence is a tongue twister?",
+            options: {
+                A: "The sun is bright.",
+                B: "She sells seashells by the seashore.",
+                C: "I like apples.",
+                D: "This is my book."
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q2",
+            question: "Which sound is repeated in 'Peter Piper picked a peck'?",
+            options: {
+                A: "B",
+                B: "P",
+                C: "T",
+                D: "M"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q3",
+            question: "What is a tongue twister mainly used to practice?",
+            options: {
+                A: "Pronunciation",
+                B: "Essay writing",
+                C: "Mathematics",
+                D: "Drawing"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q4",
+            question: "Which word pair has similar beginning sounds?",
+            options: {
+                A: "Big ball",
+                B: "Cat dog",
+                C: "Sun moon",
+                D: "Book pen"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q5",
+            question: "Which sound is repeated in 'Six slippery snails'?",
+            options: {
+                A: "S",
+                B: "B",
+                C: "D",
+                D: "G"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q6",
+            question: "What should you focus on while practicing tongue twisters?",
+            options: {
+                A: "Clear pronunciation",
+                B: "Writing speed",
+                C: "Drawing",
+                D: "Silent reading only"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q7",
+            question: "Which word completes the phrase: 'Red lorry, yellow ____'?",
+            options: {
+                A: "Bus",
+                B: "Lorry",
+                C: "Car",
+                D: "Train"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q8",
+            question: "Which sound is repeated in 'Fresh fried fish'?",
+            options: {
+                A: "F",
+                B: "M",
+                C: "T",
+                D: "L"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q9",
+            question: "How should beginners practice a tongue twister?",
+            options: {
+                A: "Slowly and clearly at first",
+                B: "As fast as possible immediately",
+                C: "Without saying the words",
+                D: "Only by writing it"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q10",
+            question: "What can regular tongue-twister practice improve?",
+            options: {
+                A: "Speech clarity",
+                B: "Typing speed only",
+                C: "Drawing skills",
+                D: "Memory of numbers only"
+            },
+            correctAnswer: "A"
+        }
+    ],
+
+    "Kids English Learning": [
+        {
+            id: "q1",
+            question: "What is the plural of 'Cat'?",
+            options: {
+                A: "Cates",
+                B: "Cats",
+                C: "Caties",
+                D: "Cat"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q2",
+            question: "Which one is a color?",
+            options: {
+                A: "Apple",
+                B: "Blue",
+                C: "Table",
+                D: "Run"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q3",
+            question: "Choose the correct spelling.",
+            options: {
+                A: "Apel",
+                B: "Apple",
+                C: "Aplle",
+                D: "Appel"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q4",
+            question: "What is the opposite of 'Hot'?",
+            options: {
+                A: "Warm",
+                B: "Cold",
+                C: "Big",
+                D: "Tall"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q5",
+            question: "Which animal says 'Meow'?",
+            options: {
+                A: "Dog",
+                B: "Cow",
+                C: "Cat",
+                D: "Duck"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q6",
+            question: "Choose the correct article: ___ orange.",
+            options: {
+                A: "A",
+                B: "An",
+                C: "Thee",
+                D: "No"
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q7",
+            question: "Which word is a number?",
+            options: {
+                A: "Seven",
+                B: "Green",
+                C: "Happy",
+                D: "Jump"
+            },
+            correctAnswer: "A"
+        },
+        {
+            id: "q8",
+            question: "Choose the correct sentence.",
+            options: {
+                A: "He are happy.",
+                B: "He is happy.",
+                C: "He am happy.",
+                D: "He be happy."
+            },
+            correctAnswer: "B"
+        },
+        {
+            id: "q9",
+            question: "What is the opposite of 'Big'?",
+            options: {
+                A: "Large",
+                B: "Huge",
+                C: "Small",
+                D: "Tall"
+            },
+            correctAnswer: "C"
+        },
+        {
+            id: "q10",
+            question: "Which one is a fruit?",
+            options: {
+                A: "Carrot",
+                B: "Potato",
+                C: "Mango",
+                D: "Onion"
+            },
+            correctAnswer: "C"
+        }
+    ]
+};
+
+
+// GET QUIZ QUESTIONS - ENROLLED STUDENTS ONLY
+app.get("/api/quiz", requireStudent, async (req, res) => {
+    try {
+        const courseTitle = req.query.course || "English Grammar Mastery";
+        const studentEmail = req.session.user.email;
+
+        // Find the selected course
+        const course = await Course.findOne({
+            title: courseTitle
+        });
+
+        if (!course) {
+            return res.status(404).json({
+                message: "Course not found."
+            });
+        }
+
+        // Check student enrollment
+        const enrollment = await Enrollment.findOne({
+            studentEmail,
+            courseId: course._id
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                message: "You must enroll in this course before taking its quiz."
+            });
+        }
+
+        // Get quiz questions
+        const questions = quizQuestionBanks[courseTitle];
+
+        if (!questions) {
+            return res.status(404).json({
+                message: "Quiz not available for this course yet."
+            });
+        }
+
+        // Do not send correct answers to the browser
+        const safeQuestions = questions.map(question => ({
+            id: question.id,
+            question: question.question,
+            options: question.options
+        }));
+
+        res.json(safeQuestions);
+
+    } catch (error) {
+        console.log("Quiz loading error:", error);
+
+        res.status(500).json({
+            message: "Unable to load quiz questions."
+        });
+    }
+});
+
+
+// SUBMIT QUIZ - ENROLLED STUDENTS ONLY
+app.post("/api/quiz/submit", requireStudent, async (req, res) => {
+    try {
+        const { answers, courseTitle } = req.body;
+
+        const selectedCourse = courseTitle || "English Grammar Mastery";
+        const studentEmail = req.session.user.email;
+
+        // Find the selected course
+        const course = await Course.findOne({
+            title: selectedCourse
+        });
+
+        if (!course) {
+            return res.status(404).json({
+                message: "Course not found."
+            });
+        }
+
+        // Check student enrollment
+        const enrollment = await Enrollment.findOne({
+            studentEmail,
+            courseId: course._id
+        });
+
+        if (!enrollment) {
+            return res.status(403).json({
+                message: "You are not enrolled in this course."
+            });
+        }
+
+        // Get quiz questions
+        const questions = quizQuestionBanks[selectedCourse];
+
+        if (!questions) {
+            return res.status(404).json({
+                message: "Quiz not available for this course."
+            });
+        }
+
+        // Validate answers
+        if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
+            return res.status(400).json({
+                message: "Please submit your answers."
+            });
+        }
+
+        if (Object.keys(answers).length !== questions.length) {
+            return res.status(400).json({
+                message: "Please answer all questions."
+            });
+        }
+        // Validate submitted question IDs
+        const validQuestionIds = questions.map(question => String(question.id));
+
+        const submittedQuestionIds = Object.keys(answers);
+
+        if (!submittedQuestionIds.every(id => validQuestionIds.includes(id))) {
+            return res.status(400).json({
+                message: "Invalid question submitted."
+            });
+        }       
+
+        let score = 0;
+
+        // Calculate score on the server
+        for (const question of questions) {
+            const selectedAnswer = answers[question.id];
+
+            if (
+                typeof selectedAnswer !== "string" ||
+                !Object.prototype.hasOwnProperty.call(
+                    question.options,
+                    selectedAnswer
+                )
+            ) {
+                return res.status(400).json({
+                    message: "Invalid quiz answer."
+                });
+            }
+
+            if (selectedAnswer === question.correctAnswer) {
+                score++;
+            }
+        }
+
+        res.json({
+            message: "Quiz completed successfully!",
+            courseTitle: selectedCourse,
+            score: score,
+            total: questions.length,
+            percentage: Math.round(
+                (score / questions.length) * 100
+            )
+        });
+
+    } catch (error) {
+        console.log("Quiz submission error:", error);
+
+        res.status(500).json({
+            message: "Unable to calculate quiz result."
+        });
+    }
+});
 
 // Serve static files
 app.use(express.static(__dirname));
@@ -31,106 +1287,138 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "index.html"));
 });
 
-//register page
+// REGISTER USER
 app.post("/register", async (req, res) => {
     try {
         const { name, email, phone, password, confirmPassword, role } = req.body;
 
+        if (!name || !email || !phone || !password || !confirmPassword || !role) {
+            return res.status(400).send("Please fill in all fields.");
+        }
+
         if (password !== confirmPassword) {
-            return res.send("❌ Passwords do not match.");
+            return res.status(400).send("❌ Passwords do not match.");
+        }
+
+        if (!["Student", "Teacher"].includes(role)) {
+            return res.status(400).send("Invalid role.");
         }
 
         const existingUser = await User.findOne({ email });
 
         if (existingUser) {
-            return res.send("❌ Email already registered.");
+            return res.status(409).send("❌ Email already registered.");
         }
+
+        // Hash the password before saving
+        const hashedPassword = await bcrypt.hash(password, 12);
 
         const newUser = new User({
             name,
             email,
             phone,
-            password,
+            password: hashedPassword,
             role
         });
 
         await newUser.save();
 
         res.send("✅ Registration Successful!");
+
     } catch (err) {
         console.log(err);
-        res.send("❌ Registration Failed.");
+        res.status(500).send("❌ Registration Failed.");
     }
-
 });
+
 
 // ===============================
 // LOGIN USER
 // ===============================
 
 app.post("/login", async (req, res) => {
-
     try {
-
         const { email, password } = req.body;
-
-
-        // Find user by email
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required."
+            });
+        }
 
         const user = await User.findOne({ email });
 
-
         if (!user) {
-
             return res.status(401).json({
-                message: "User not found."
+                message: "Invalid email or password."
             });
-
         }
 
+        // Check whether the stored password is already hashed
+        const isHashed = /^\$2[aby]\$/.test(user.password);
 
-        // Check password
+        let passwordMatch = false;
 
-        if (user.password !== password) {
+        if (isHashed) {
+            passwordMatch = await bcrypt.compare(password, user.password);
+        } else {
+            // Temporary support for older plain-text accounts
+            passwordMatch = password === user.password;
 
-            return res.status(401).json({
-                message: "Incorrect password."
-            });
-
+            if (passwordMatch) {
+                // Convert old password into a bcrypt hash
+                user.password = await bcrypt.hash(password, 12);
+                await user.save();
+            }
         }
 
+        if (!passwordMatch) {
+            return res.status(401).json({
+                message: "Invalid email or password."
+            });
+        }
 
-        // Login successful
+        // Create login session
+        req.session.user = {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        };
 
         res.json({
-
             message: "Login Successful",
-
             name: user.name,
-
             email: user.email,
-
             role: user.role
-
         });
 
-
     } catch (err) {
-
         console.log(err);
 
         res.status(500).json({
-
             message: "Login failed."
-
         });
-
     }
+});
+// LOGOUT USER
+app.post("/logout", (req, res) => {
+    req.session.destroy((err) => {
+        if (err) {
+            return res.status(500).json({
+                message: "Logout failed."
+            });
+        }
 
+        res.clearCookie("connect.sid");
+
+        res.json({
+            message: "Logout Successful"
+        });
+    });
 });
 
 //upload-course
-app.post("/upload-course", async (req, res) => {
+app.post("/upload-course", requireTeacher, async (req, res) => {
 
     const { title, description, category, video, notes } = req.body;
 
@@ -169,91 +1457,61 @@ app.get("/courses-data", async (req, res) => {
 });
 
 // Enroll Course
-
-app.post("/enroll", async (req, res) => {
-
+app.post("/enroll", requireStudent, async (req, res) => {
     try {
+        const { courseId } = req.body;
 
-        const { studentEmail, courseId } = req.body;
+        // Get email from the login session
+        const studentEmail = req.session.user.email;
 
-        // Check if email is registered
-        const student = await User.findOne({
-            email: studentEmail
-        });
-
-        if (!student) {
-
-            return res.send(
-                "❌ This email is not registered. Please register first."
-            );
-
+        if (!courseId) {
+            return res.status(400).send("Course ID is required.");
         }
 
         // Check if course exists
         const course = await Course.findById(courseId);
 
         if (!course) {
-
-            return res.send(
-                "❌ Course not found."
-            );
-
+            return res.status(404).send("Course not found.");
         }
 
-        // Check if already enrolled
-        const existingEnrollment =
-            await Enrollment.findOne({
-                studentEmail: studentEmail,
-                courseId: courseId
-            });
+        // Check existing enrollment
+        const existingEnrollment = await Enrollment.findOne({
+            studentEmail,
+            courseId
+        });
 
         if (existingEnrollment) {
-
-            return res.send(
-                "❌ You are already enrolled in this course."
-            );
-
+            return res.send("❌ You are already enrolled in this course.");
         }
 
         // Create enrollment
-        const newEnrollment =
-            new Enrollment({
-                studentEmail: studentEmail,
-                courseId: courseId
-            });
+        const newEnrollment = new Enrollment({
+            studentEmail,
+            courseId
+        });
 
         await newEnrollment.save();
 
-        res.send(
-            "✅ Enrollment Successful! You can now access the course."
-        );
+        res.send("✅ Enrollment Successful! You can now access the course.");
 
     } catch (error) {
-
         console.log(error);
-
-        res.status(500).send(
-            "❌ Enrollment failed."
-        );
-
+        res.status(500).send("❌ Enrollment failed.");
     }
-
 });
 
-// Get My Enrolled Courses
-app.get("/my-courses", async (req, res) => {
-
+// GET MY ENROLLED COURSES
+app.get("/my-courses", requireStudent, async (req, res) => {
     try {
+        const studentEmail = req.session.user.email;
 
-        const studentEmail = req.query.email;
-
-        // Find all enrollments of this student
         const enrollments = await Enrollment.find({ studentEmail });
 
-        // Get all course IDs
-        const courseIds = enrollments.map(enrollment => enrollment.courseId);
+        const courseIds = enrollments.map(
+            enrollment => enrollment.courseId
+        );
 
-        // Find the course details
         const courses = await Course.find({
             _id: { $in: courseIds }
         });
@@ -261,13 +1519,11 @@ app.get("/my-courses", async (req, res) => {
         res.json(courses);
 
     } catch (err) {
-
         console.log(err);
         res.status(500).send("Error loading enrolled courses.");
-
     }
-
 });
+
 
 // Add 9 default courses
 app.get("/add-default-courses", async (req, res) => {
@@ -972,11 +2228,20 @@ app.get("/add-default-courses", async (req, res) => {
 
         ];
 
-        await Course.deleteMany({});
+        // Add default courses without deleting existing courses
+        for (const course of courses) {
 
-        await Course.insertMany(courses);
-
+            await Course.updateOne(
+                { title: course.title },
+                { $setOnInsert: course },
+                { upsert: true }
+            );
+        }
+        
         res.send("✅ 9 Courses Added Successfully!");
+        
+
+        
 
     } catch (err) {
 

@@ -1,242 +1,572 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quiz - EduNova</title>
+    <title>EduNova - Quiz</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
     <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            background: #f8f5fa;
+        }
+
+        .navbar {
+            background-color: #530370;
+        }
+
+        .navbar-brand,
+        .nav-link {
+            color: white !important;
+        }
+
+        .page-title {
+            color: #530370;
+            font-weight: bold;
+        }
+
+        .course-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+            height: 100%;
+        }
+
+        .course-card .card-title {
+            color: #530370;
+            font-weight: bold;
+        }
+
+        .btn-purple {
+            background-color: #530370;
+            color: white;
+            border: none;
+        }
+
+        .btn-purple:hover {
+            background-color: #6c3a85;
+            color: white;
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+
+        .option-label {
+            display: block;
+            padding: 10px;
+            margin-top: 8px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .option-label:hover {
+            background: #f3eafa;
+        }
+
+        #result {
+            border-radius: 10px;
+        }
+    </style>
 </head>
 
 <body>
 
-    <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand" href="index.html">EduNova</a>
+            <a class="navbar-brand fw-bold" href="index.html">
+                EduNova
+            </a>
 
-            <ul class="navbar-nav ms-auto">
-                <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
-                <li class="nav-item"><a class="nav-link active" href="quiz.html">Quiz</a></li>
-                <li class="nav-item"><a class="nav-link" href="courses.html">Courses</a></li>
-            </ul>
+            <button
+                class="navbar-toggler bg-light"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#navbarMenu"
+            >
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarMenu">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="student-dashboard.html">
+                            Dashboard
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="courses.html">
+                            Courses
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="my-courses.html">
+                            My Courses
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="quiz.html">
+                            Quiz
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="assignment.html">
+                            Assignment
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" onclick="logout()">
+                            Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </nav>
 
-    <div class="container mt-5">
 
-        <h1 class="text-center">English Quiz</h1>
+    <!-- MAIN CONTENT -->
+    <div class="container py-5">
 
-        <div class="card shadow p-4 mt-4">
+        <!-- ENROLLED COURSE SECTION -->
+        <section id="coursesSection">
 
-            <h5>Question 1: What is the correct plural of "Child"?</h5>
+            <div class="text-center mb-4">
+                <h2 class="page-title">My Course Quizzes</h2>
 
-            <div class="form-check mt-3">
-                <input class="form-check-input" type="radio" name="q1" id="q1a" value="A">
-                <label class="form-check-label" for="q1a">
-                    A. Childs
-                </label>
+                <p class="text-muted">
+                    Select an enrolled course to take its quiz.
+                </p>
             </div>
 
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="q1" id="q1b" value="B">
-                <label class="form-check-label" for="q1b">
-                    B. Children
-                </label>
+            <div id="coursesContainer" class="row g-4">
+
+                <div class="col-12 text-center">
+                    Loading your enrolled courses...
+                </div>
+
             </div>
 
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="q1" id="q1c" value="C">
-                <label class="form-check-label" for="q1c">
-                    C. Childes
-                </label>
+        </section>
+
+
+        <!-- QUIZ SECTION -->
+        <section id="quizSection" style="display: none;">
+
+            <div class="text-center mb-4">
+                <h2 id="quizTitle" class="page-title">
+                    Course Quiz
+                </h2>
+
+                <p class="text-muted">
+                    Answer all questions and submit your quiz.
+                </p>
             </div>
 
-            <div class="form-check">
-                <input class="form-check-input" type="radio" name="q1" id="q1d" value="D">
-                <label class="form-check-label" for="q1d">
-                    D. Childrens
-                </label>
+            <div id="quizQuestions"></div>
+
+            <div class="text-center mt-4">
+                <button
+                    class="btn btn-purple px-4"
+                    id="submitButton"
+                    onclick="submitQuiz()"
+                >
+                    Submit Quiz
+                </button>
+
+                <button
+                    class="btn btn-secondary px-4 ms-2"
+                    onclick="showCourses()"
+                >
+                    Back to My Quizzes
+                </button>
             </div>
 
-            <!-- Question 2 -->
-            <hr>
+            <div id="result" class="mt-4 p-4 text-center"></div>
 
-            <h5>Question 2: Which sentence is grammatically correct?</h5>
+        </section>
 
-            <div class="form-check d-flex align-items-center mt-3">
-                <input class="form-check-input me-2" type="radio" name="q2" id="q2a" value="A">
-                <label class="form-check-label" for="q2a">
-                    A. She go to school every day.
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q2" id="q2b" value="B">
-                <label class="form-check-label" for="q2b">
-                    B. She goes to school every day.
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q2" id="q2c" value="C">
-                <label class="form-check-label" for="q2c">
-                    C. She going to school every day.
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q2" id="q2d" value="D">
-                <label class="form-check-label" for="q2d">
-                    D. She gone to school every day.
-                </label>
-            </div>
-
-            <!-- Question 3 -->
-            <hr>
-
-            <h5>Question 3: What is the past tense of "Go"?</h5>
-
-            <div class="form-check d-flex align-items-center mt-3">
-                <input class="form-check-input me-2" type="radio" name="q3" id="q3a" value="A">
-                <label class="form-check-label" for="q3a">
-                    A. Goed
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q3" id="q3b" value="B">
-                <label class="form-check-label" for="q3b">
-                    B. Gone
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q3" id="q3c" value="C">
-                <label class="form-check-label" for="q3c">
-                    C. Went
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q3" id="q3d" value="D">
-                <label class="form-check-label" for="q3d">
-                    D. Going
-                </label>
-            </div>
-
-            <!-- Question 4 -->
-            <hr>
-
-            <h5>Question 4: Which word is a noun?</h5>
-
-            <div class="form-check d-flex align-items-center mt-3">
-                <input class="form-check-input me-2" type="radio" name="q4" id="q4a" value="A">
-                <label class="form-check-label" for="q4a">
-                    A. Beautiful
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q4" id="q4b" value="B">
-                <label class="form-check-label" for="q4b">
-                    B. Quickly
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q4" id="q4c" value="C">
-                <label class="form-check-label" for="q4c">
-                    C. Book
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q4" id="q4d" value="D">
-                <label class="form-check-label" for="q4d">
-                    D. Slowly
-                </label>
-            </div>
-
-            <!-- Question 5 -->
-            <hr>
-
-            <h5>Question 5: Which is the correct synonym of "Happy"?</h5>
-
-            <div class="form-check d-flex align-items-center mt-3">
-                <input class="form-check-input me-2" type="radio" name="q5" id="q5a" value="A">
-                <label class="form-check-label" for="q5a">
-                    A. Sad
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q5" id="q5b" value="B">
-                <label class="form-check-label" for="q5b">
-                    B. Angry
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q5" id="q5c" value="C">
-                <label class="form-check-label" for="q5c">
-                    C. Joyful
-                </label>
-            </div>
-
-            <div class="form-check d-flex align-items-center">
-                <input class="form-check-input me-2" type="radio" name="q5" id="q5d" value="D">
-                <label class="form-check-label" for="q5d">
-                    D. Weak
-                </label>
-            </div>
-
-            <button type="button" class="btn explore-btn mt-4" onclick="checkQuiz()">
-            Submit Quiz
-            </button>
-
-            <div id="result" class="mt-4 text-center">
-            </div>
-
-        
-       
-        <footer class="text-white text-center p-3 mt-5" style="background:#530370;">
-            © 2026 EduNova | Smart Online Learning Platform
-        </footer>
-        <script>
-
-            function checkQuiz() {
-
-                let score = 0;
-
-                if (document.querySelector('input[name="q1"]:checked')?.value === "B")
-                    score++;
-
-                if (document.querySelector('input[name="q2"]:checked')?.value === "B")
-                    score++;
-
-                if (document.querySelector('input[name="q3"]:checked')?.value === "C")
-                    score++;
-
-                if (document.querySelector('input[name="q4"]:checked')?.value === "C")
-                    score++;
-
-                if (document.querySelector('input[name="q5"]:checked')?.value === "C")
-                    score++;
-
-                document.getElementById("result").innerHTML =
-                    `
-    <div class="alert alert-success mt-4 text-center">
-        <h4>Quiz Completed 🎉</h4>
-        <h5>Your Score: ${score} / 5</h5>
     </div>
-    `;
+
+
+    <!-- FOOTER -->
+    <footer class="text-center py-3 mt-5">
+        <p class="mb-0">
+            © 2026 EduNova. All Rights Reserved.
+        </p>
+    </footer>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+        let courseTitle = "";
+        let quizData = [];
+
+
+        // LOAD ENROLLED COURSES
+        async function loadEnrolledCourses() {
+
+            const container = document.getElementById("coursesContainer");
+
+            container.innerHTML = `
+                <div class="col-12 text-center">
+                    Loading your enrolled courses...
+                </div>
+            `;
+
+            try {
+
+                const response = await fetch("/my-courses", {
+                    credentials: "same-origin"
+                });
+
+                if (response.status === 401) {
+                    alert("Please login first.");
+                    window.location.href = "login.html";
+                    return;
+                }
+
+                const courses = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(courses.message || "Unable to load courses.");
+                }
+
+                if (!Array.isArray(courses) || courses.length === 0) {
+
+                    container.innerHTML = `
+                        <div class="col-12 text-center">
+                            <h5>You have not enrolled in any courses yet.</h5>
+
+                            <a href="courses.html" class="btn btn-purple mt-3">
+                                Explore Courses
+                            </a>
+                        </div>
+                    `;
+
+                    return;
+                }
+
+                container.innerHTML = "";
+
+                courses.forEach(course => {
+
+                    const card = document.createElement("div");
+
+                    card.className = "col-md-6 col-lg-4";
+
+                    const cardBody = document.createElement("div");
+                    cardBody.className = "card course-card";
+
+                    const inner = document.createElement("div");
+                    inner.className = "card-body p-4";
+
+                    const title = document.createElement("h5");
+                    title.className = "card-title";
+                    title.textContent = course.title;
+
+                    const description = document.createElement("p");
+                    description.className = "text-muted";
+                    description.textContent =
+                        course.description || "Explore this course and test your knowledge.";
+
+                    const button = document.createElement("button");
+                    button.className = "btn btn-purple w-100 mt-3";
+                    button.textContent = "Start Quiz";
+
+                    button.addEventListener("click", function () {
+                        startQuiz(course.title);
+                    });
+
+                    inner.appendChild(title);
+                    inner.appendChild(description);
+                    inner.appendChild(button);
+
+                    cardBody.appendChild(inner);
+                    card.appendChild(cardBody);
+
+                    container.appendChild(card);
+
+                });
+
+            } catch (error) {
+
+                console.log("Course loading error:", error);
+
+                container.innerHTML = `
+                    <div class="col-12 text-center text-danger">
+                        Unable to load enrolled courses.
+                        Please refresh the page.
+                    </div>
+                `;
+            }
+        }
+
+
+        // START SELECTED COURSE QUIZ
+        async function startQuiz(selectedCourse) {
+
+            courseTitle = selectedCourse;
+
+            document.getElementById("coursesSection").style.display = "none";
+            document.getElementById("quizSection").style.display = "block";
+
+            document.getElementById("quizTitle").textContent =
+                courseTitle + " Quiz";
+
+            document.getElementById("quizQuestions").innerHTML = `
+                <div class="text-center">
+                    Loading quiz questions...
+                </div>
+            `;
+
+            document.getElementById("result").innerHTML = "";
+
+            try {
+
+                const response = await fetch(
+                    "/api/quiz?course=" + encodeURIComponent(courseTitle),
+                    {
+                        credentials: "same-origin"
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.message || "Unable to load quiz."
+                    );
+                }
+
+                quizData = data;
+
+                if (!Array.isArray(quizData) || quizData.length === 0) {
+                    throw new Error("No quiz questions are available.");
+                }
+
+                displayQuestions();
+
+            } catch (error) {
+
+                console.log("Quiz loading error:", error);
+
+                document.getElementById("quizQuestions").innerHTML = `
+                    <div class="alert alert-warning">
+                        ${escapeHTML(error.message)}
+                    </div>
+                `;
+            }
+        }
+
+
+        // DISPLAY QUESTIONS
+        function displayQuestions() {
+
+            const container = document.getElementById("quizQuestions");
+
+            container.innerHTML = "";
+
+            quizData.forEach((question, index) => {
+
+                const questionCard = document.createElement("div");
+                questionCard.className = "question-card";
+
+                const heading = document.createElement("h5");
+                heading.textContent =
+                    (index + 1) + ". " + question.question;
+
+                questionCard.appendChild(heading);
+
+                Object.entries(question.options).forEach(([key, value]) => {
+
+                    const label = document.createElement("label");
+                    label.className = "option-label";
+
+                    const radio = document.createElement("input");
+
+                    radio.type = "radio";
+                    radio.name = "question_" + question.id;
+                    radio.value = key;
+                    radio.className = "me-2";
+
+                    label.appendChild(radio);
+                    label.appendChild(
+                        document.createTextNode(key + ". " + value)
+                    );
+
+                    questionCard.appendChild(label);
+
+                });
+
+                container.appendChild(questionCard);
+
+            });
+        }
+
+
+        // SUBMIT QUIZ
+        async function submitQuiz() {
+
+            const answers = {};
+
+            for (const question of quizData) {
+
+                const selected = document.querySelector(
+                    'input[name="question_' + question.id + '"]:checked'
+                );
+
+                if (!selected) {
+
+                    alert("Please answer all questions before submitting.");
+                    return;
+                }
+
+                answers[question.id] = selected.value;
+            }
+
+            const submitButton = document.getElementById("submitButton");
+
+            submitButton.disabled = true;
+            submitButton.textContent = "Submitting...";
+
+            try {
+
+                const response = await fetch("/api/quiz/submit", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    credentials: "same-origin",
+
+                    body: JSON.stringify({
+                        answers: answers,
+                        courseTitle: courseTitle
+                    })
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        data.message || "Quiz submission failed."
+                    );
+                }
+
+                document.getElementById("result").innerHTML = `
+                    <div class="alert alert-success">
+                        <h4>Quiz Completed Successfully!</h4>
+
+                        <h2>${data.score} / ${data.total}</h2>
+
+                        <h5>Percentage: ${data.percentage}%</h5>
+
+                        <p class="mb-0">
+                            Great effort! Keep learning with EduNova.
+                        </p>
+                    </div>
+                `;
+
+                submitButton.style.display = "none";
+
+            } catch (error) {
+
+                console.log("Quiz submission error:", error);
+
+                alert(error.message);
+
+            } finally {
+
+                submitButton.disabled = false;
+                submitButton.textContent = "Submit Quiz";
+
+            }
+        }
+
+
+        // BACK TO COURSE LIST
+        function showCourses() {
+
+            document.getElementById("quizSection").style.display = "none";
+            document.getElementById("coursesSection").style.display = "block";
+
+            document.getElementById("submitButton").style.display = "inline-block";
+
+            quizData = [];
+            courseTitle = "";
+
+            loadEnrolledCourses();
+        }
+
+
+        // LOGOUT
+        async function logout() {
+
+            try {
+
+                await fetch("/logout", {
+                    method: "POST",
+                    credentials: "same-origin"
+                });
+
+            } catch (error) {
+
+                console.log("Logout error:", error);
 
             }
 
-        </script>
-</body>
+            window.location.href = "login.html";
+        }
 
+
+        // SAFE TEXT DISPLAY
+        function escapeHTML(value) {
+
+            return String(value).replace(/[&<>"']/g, function (character) {
+
+                const characters = {
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#039;"
+                };
+
+                return characters[character];
+
+            });
+        }
+
+
+        // PAGE START
+        loadEnrolledCourses();
+
+    </script>
+
+</body>
 </html>

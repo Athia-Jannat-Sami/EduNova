@@ -111,28 +111,21 @@
 
 <script>
 
-const email =
-    localStorage.getItem("studentEmail");
 
-if (!email) {
-
-    alert("Please login first.");
-
-    window.location.href =
-        "login.html";
-
-}
 
 
 async function loadMyCourses() {
 
     try {
 
-        const response =
-            await fetch(
-                "/my-courses?email=" +
-                encodeURIComponent(email)
-            );
+        const response = await fetch("/my-courses", {
+           credentials: "same-origin"
+        });
+
+        if (response.status === 401) {
+            window.location.href = "login.html";
+            return;
+        }
 
         if (!response.ok) {
 
@@ -234,15 +227,19 @@ async function loadMyCourses() {
 
 }
 
+async function logout() {
+    try {
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
 
-function logout() {
+        window.location.href = "login.html";
 
-    localStorage.removeItem("studentEmail");
-    localStorage.removeItem("studentName");
-
-    window.location.href =
-        "login.html";
-
+    } catch (error) {
+        console.log(error);
+        alert("Logout failed. Please try again.");
+    }
 }
 
 

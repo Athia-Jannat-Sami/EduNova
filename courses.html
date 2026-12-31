@@ -123,42 +123,45 @@
 
 <script>
 
-// ===============================
-// Check Login
-// ===============================
-
-const email =
-    localStorage.getItem("studentEmail");
-
-if (!email) {
-
-    alert("Please login first.");
-
-    window.location.href =
-        "login.html";
-
-}
 
 
-// ===============================
-// Load Courses
-// ===============================
+ // ===============================
+ // Load Courses
+ // ===============================
 
 async function loadCourses() {
 
     try {
 
-        const response =
-            await fetch("/courses-data");
+        const response = await fetch("/courses-data", {
+            credentials: "same-origin"
+        });
 
-        const courses =
-            await response.json();
+        if (!response.ok) {
+            throw new Error("Failed to fetch courses");
+        }
 
-        const list =
-            document.getElementById("courseList");
+        const courses = await response.json();
+
+        const list = document.getElementById("courseList");
 
         list.innerHTML = "";
 
+        // No courses available
+        if (courses.length === 0) {
+
+            list.innerHTML = `
+                <div class="col-12 text-center">
+                    <div class="alert alert-info">
+                        📚 No courses available yet.
+                    </div>
+                </div>
+            `;
+
+            return;
+        }
+
+        // Display courses
         courses.forEach(course => {
 
             list.innerHTML += `
@@ -169,7 +172,7 @@ async function loadCourses() {
 
                         <div class="card-body text-center">
 
-                            <h4>
+                            <h4 class="text-primary">
                                 ${course.title}
                             </h4>
 
@@ -178,10 +181,8 @@ async function loadCourses() {
                             </p>
 
                             <p>
-                                <strong>
-                                    Category:
-                                </strong>
-                                ${course.category}
+                                <strong>Category:</strong>
+                                ${course.category || "General"}
                             </p>
 
                             <button
@@ -204,13 +205,16 @@ async function loadCourses() {
 
     } catch (error) {
 
-        console.log(error);
+        console.log("Course loading error:", error);
 
         document.getElementById("courseList")
             .innerHTML = `
-                <p class="text-center text-danger">
-                    ❌ Unable to load courses.
-                </p>
+                <div class="col-12 text-center">
+                    <div class="alert alert-danger">
+                        ❌ Unable to load courses.
+                        Please try again later.
+                    </div>
+                </div>
             `;
 
     }
@@ -223,110 +227,57 @@ async function loadCourses() {
 // ===============================
 
 async function enrollCourse(courseId) {
-
-    // Ask for registered email
-    const studentEmail = prompt(
-        "Enter your registered email:"
-    );
-
-    // Cancel or empty
-    if (!studentEmail || studentEmail.trim() === "") {
-        return;
-    }
-
     try {
-
         const response = await fetch("/enroll", {
-
             method: "POST",
-
             headers: {
                 "Content-Type": "application/json"
             },
-
+            credentials: "same-origin",
             body: JSON.stringify({
-
-                studentEmail: studentEmail.trim(),
-
                 courseId: courseId
-
             })
-
         });
 
         const message = await response.text();
 
-        // Show server message
         alert(message);
 
-
-        // ===============================
-        // SUCCESS
-        // ===============================
-
-        if (
-            message.includes("Enrollment Successful")
-        ) {
-
+        if (message.includes("Enrollment Successful")) {
             window.location.href =
                 "course-details.html?id=" + courseId;
-
-        }
-
-
-        // ===============================
-        // ALREADY ENROLLED
-        // ===============================
-
-        else if (
-            message.includes("already enrolled")
-        ) {
-
-            // You can stay on courses page
-            // User can choose another course
-
-        }
-
-
-        // ===============================
-        // NOT REGISTERED
-        // ===============================
-
-        else if (
-            message.includes("not registered")
-        ) {
-
-            // Stay on courses page
-            // User must register first
-
         }
 
     } catch (error) {
-
         console.log(error);
-
-        alert(
-            "❌ Something went wrong while enrolling."
-        );
-
+        alert("❌ Something went wrong while enrolling.");
     }
-
 }
 
+
+
+       
 
 // ===============================
 // LOGOUT
 // ===============================
 
-function logout() {
 
-    localStorage.removeItem("studentEmail");
-    localStorage.removeItem("studentName");
+async function logout() {
+    try {
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
 
-    window.location.href =
-        "login.html";
+        window.location.href = "login.html";
 
+    } catch (error) {
+        console.log(error);
+        alert("Logout failed.");
+    }
 }
+
 
 
 loadCourses();
