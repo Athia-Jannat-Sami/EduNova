@@ -20,7 +20,8 @@ const assignmentSubmissionSchema = new mongoose.Schema({
 
     score: {
         type: Number,
-        required: true
+        required: true,
+        default: 0
     },
 
     totalMarks: {
@@ -29,12 +30,31 @@ const assignmentSubmissionSchema = new mongoose.Schema({
     },
 
     percentage: {
-        type: Number
+        type: Number,
+        default: 0
     },
 
     feedback: {
         type: [String],
         default: []
+    },
+
+    // Assignment review status
+    status: {
+        type: String,
+        enum: ["Pending Review", "Graded"],
+        default: "Graded"
+    },
+
+    // Teacher information
+    reviewedBy: {
+        type: String,
+        default: ""
+    },
+
+    reviewedAt: {
+        type: Date,
+        default: null
     },
 
     submittedAt: {

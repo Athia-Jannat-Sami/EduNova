@@ -1,8 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Teacher Dashboard - EduNova</title>
 
     <!-- Bootstrap -->
@@ -11,125 +13,236 @@
     <!-- CSS -->
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
 
 <!-- Navbar -->
-<nav class="navbar navbar-expand-lg navbar-dark">
+<nav class="navbar navbar-expand-lg navbar-dark"
+     style="background:#530370;">
+
     <div class="container">
-        <a class="navbar-brand" href="index.html">EduNova</a>
+
+        <a class="navbar-brand" href="index.html">
+            EduNova
+        </a>
 
         <ul class="navbar-nav ms-auto">
+
             <li class="nav-item">
-                <a class="nav-link active" href="#">Dashboard</a>
+                <a class="nav-link active" href="teacher-dashboard.html">
+                    Dashboard
+                </a>
             </li>
 
             <li class="nav-item">
-                <a class="nav-link" href="courses.html">Courses</a>
+                <a class="nav-link" href="courses.html">
+                    Courses
+                </a>
             </li>
 
             <li class="nav-item">
-                <a class="nav-link" href="assignment.html">Assignments</a>
+                <a class="nav-link" href="teacher-assignments.html">
+                    Teacher Assignments
+                </a>
             </li>
 
             <li class="nav-item">
                 <a class="nav-link" href="#" onclick="logout(); return false;">
-                  Logout
+                    Logout
                 </a>
             </li>
+
         </ul>
+
     </div>
+
 </nav>
+
 
 <!-- Welcome -->
 <div class="container mt-5">
+
     <h2>Welcome, Teacher 👨‍🏫</h2>
-    <p>Manage your courses, quizzes, and assignments.</p>
+
+    <p>Manage your courses, quizzes, students, and assignments.</p>
+
 </div>
+
 
 <!-- Dashboard Cards -->
 <div class="container mt-4">
 
     <div class="row">
 
-        <div class="col-md-3">
-            <div class="card shadow text-center p-3">
+        <div class="col-md-3 mb-3">
+
+            <div class="card shadow text-center p-3 h-100">
+
                 <h2>📚</h2>
+
                 <h5>Total Courses</h5>
+
                 <p>8 Courses</p>
+
             </div>
+
         </div>
 
-        <div class="col-md-3">
-            <div class="card shadow text-center p-3">
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card shadow text-center p-3 h-100">
+
                 <h2>👨‍🎓</h2>
+
                 <h5>Students</h5>
+
                 <p>120 Students</p>
+
             </div>
+
         </div>
 
-        <div class="col-md-3">
-            <div class="card shadow text-center p-3">
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card shadow text-center p-3 h-100">
+
                 <h2>📝</h2>
+
                 <h5>Assignments</h5>
+
                 <p>15 Active</p>
+
             </div>
+
         </div>
 
-        <div class="col-md-3">
-            <div class="card shadow text-center p-3">
+
+        <div class="col-md-3 mb-3">
+
+            <div class="card shadow text-center p-3 h-100">
+
                 <h2>❓</h2>
+
                 <h5>Quizzes</h5>
+
                 <p>10 Available</p>
+
             </div>
+
         </div>
 
     </div>
 
 </div>
+
 
 <!-- Quick Actions -->
 <div class="container mt-5">
 
-    <h2 class="text-center mb-4">Quick Actions</h2>
+    <h2 class="text-center mb-4">
+        Quick Actions
+    </h2>
 
-    <div class="row">
+    <div class="row g-3">
 
         <div class="col-md-3">
-            
-           <a href="upload-course.html" class="btn explore-btn w-100">
-              Upload Course
-           </a>
-    
+
+            <a href="upload-course.html"
+               class="btn explore-btn w-100">
+                Upload Course
+            </a>
+
         </div>
 
-        <div class="col-md-3">
-            <a href="upload-notes.html" class="btn explore-btn w-100">
-               Upload Notes
-            </a>
-        </div>
 
         <div class="col-md-3">
-            <a href="create-quiz.html" class="btn explore-btn w-100">
-               Create Quiz
+
+            <a href="upload-notes.html"
+               class="btn explore-btn w-100">
+                Upload Notes
             </a>
+
         </div>
 
+
         <div class="col-md-3">
-            <a href="students.html" class="btn explore-btn w-100">
-               View Students
+
+            <a href="create-quiz.html"
+               class="btn explore-btn w-100">
+                Create Quiz
             </a>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <a href="students.html"
+               class="btn explore-btn w-100">
+                View Students
+            </a>
+
         </div>
 
     </div>
 
 </div>
 
+
+<!-- Teacher Assignment Management -->
+<div class="container mt-5 mb-5">
+
+    <h2 class="text-center mb-4">
+        Assignment Management
+    </h2>
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-5">
+
+            <div class="card shadow text-center p-4 h-100">
+
+                <h1>📋</h1>
+
+                <h5 class="mt-2">
+                    Teacher Assignments
+                </h5>
+
+                <p class="text-muted">
+                    View student submissions, evaluate answers,
+                    give marks, and provide feedback.
+                </p>
+
+                <a href="teacher-assignments.html"
+                   class="btn text-white"
+                   style="background:#530370;">
+
+                    Manage Assignments
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
 <!-- Footer -->
-<footer class="text-white text-center p-3 mt-5" style="background:#530370;">
+<footer class="text-white text-center p-3"
+        style="background:#530370;">
+
     © 2026 EduNova | Smart Online Learning Platform
+
 </footer>
 
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+
 <script>
 
 function logout() {
@@ -143,5 +256,6 @@ function logout() {
 }
 
 </script>
+
 </body>
 </html>

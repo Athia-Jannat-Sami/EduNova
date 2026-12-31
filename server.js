@@ -1974,6 +1974,7 @@ app.post("/api/assignment/submit", requireStudent, async (req, res) => {
         // TEACHER REVIEW
         // =====================================
 
+
         if (assignment.type === "teacher-review") {
 
             const questions = assignment.questions;
@@ -2000,6 +2001,9 @@ app.post("/api/assignment/submit", requireStudent, async (req, res) => {
                 score: 0,
                 totalMarks: assignment.totalMarks,
                 percentage: 0,
+
+                status: "Pending Review",
+
                 feedback: [
                     "Submitted successfully. Awaiting teacher review."
                 ]
@@ -2009,12 +2013,16 @@ app.post("/api/assignment/submit", requireStudent, async (req, res) => {
 
             return res.json({
                 message: "Assignment submitted successfully!",
-                status: "Pending teacher review",
+
+                status: "Pending Review",
+
                 feedback: [
                     "Your submission is waiting for teacher evaluation."
                 ]
             });
         }
+
+
 
         return res.status(400).json({
             message: "Unsupported assignment type."
@@ -2027,6 +2035,113 @@ app.post("/api/assignment/submit", requireStudent, async (req, res) => {
             message: "Unable to submit assignment."
         });
     }
+});
+
+// =====================================
+// GET PENDING TEACHER ASSIGNMENTS
+// =====================================
+
+app.get("/api/teacher/assignments", requireTeacher, async (req, res) => {
+
+    try {
+
+        const submissions = await AssignmentSubmission.find({
+            status: "Pending Review"
+        }).sort({ submittedAt: -1 });
+
+        res.json(submissions);
+
+    } catch (error) {
+
+        console.log(error);
+
+        res.status(500).json({
+            message: "Unable to load submissions."
+        });
+
+    }
+
+});
+
+
+// =====================================
+// TEACHER GRADE ASSIGNMENT
+// =====================================
+
+app.post("/api/teacher/assignments/:id/grade", requireTeacher, async (req, res) => {
+
+    try {
+
+        const { score, feedback } = req.body;
+
+        const submission = await AssignmentSubmission.findById(
+            req.params.id
+        );
+
+        if (!submission) {
+            return res.status(404).json({
+                message: "Submission not found."
+            });
+        }
+
+        if (submission.status !== "Pending Review") {
+            return res.status(400).json({
+                message: "This assignment has already been graded."
+            });
+        }
+
+        const marks = Number(score);
+
+        if (
+            !Number.isFinite(marks) ||
+            marks < 0 ||
+            marks > submission.totalMarks
+        ) {
+            return res.status(400).json({
+                message: "Invalid marks."
+            });
+        }
+
+        if (typeof feedback !== "string" || !feedback.trim()) {
+            return res.status(400).json({
+                message: "Please provide feedback."
+            });
+        }
+
+        submission.score = marks;
+
+        submission.percentage = Math.round(
+            (marks / submission.totalMarks) * 100
+        );
+
+        submission.feedback = [feedback.trim()];
+
+        submission.status = "Graded";
+
+        submission.reviewedBy = req.session.user.email;
+
+        submission.reviewedAt = new Date();
+
+        await submission.save();
+
+        res.json({
+            message: "Assignment graded successfully!",
+            score: submission.score,
+            totalMarks: submission.totalMarks,
+            percentage: submission.percentage,
+            status: submission.status
+        });
+
+    } catch (error) {
+
+        console.log(error);
+
+        res.status(500).json({
+            message: "Unable to grade assignment."
+        });
+
+    }
+
 });
 
 // Serve static files

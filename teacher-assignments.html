@@ -1,0 +1,303 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Teacher Assignments - EduNova</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark"
+     style="background:#530370;">
+
+    <div class="container">
+
+        <a class="navbar-brand fw-bold" href="index.html">
+            EduNova
+        </a>
+
+        <a href="teacher-dashboard.html"
+           class="btn btn-light">
+            Dashboard
+        </a>
+
+    </div>
+
+</nav>
+
+
+<div class="container py-5">
+
+    <h2 class="text-center mb-2"
+        style="color:#530370;">
+        Teacher Assignment Management
+    </h2>
+
+    <p class="text-center text-muted mb-4">
+        Review student assignments and provide marks and feedback.
+    </p>
+
+    <div id="message"></div>
+
+    <div id="submissions">
+        <p class="text-center">Loading assignments...</p>
+    </div>
+
+</div>
+
+
+<script>
+
+async function loadSubmissions() {
+
+    const container = document.getElementById("submissions");
+
+    try {
+
+        const response = await fetch(
+            "/api/teacher/assignments",
+            {
+                credentials: "same-origin"
+            }
+        );
+
+        const submissions = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                submissions.message || "Unable to load assignments."
+            );
+        }
+
+        if (submissions.length === 0) {
+
+            container.innerHTML = `
+                <div class="alert alert-info text-center">
+                    No pending assignments found.
+                </div>
+            `;
+
+            return;
+        }
+
+        container.innerHTML = "";
+
+        submissions.forEach(submission => {
+
+            const card = document.createElement("div");
+
+            card.className = "card shadow-sm mb-4";
+
+            const heading = document.createElement("div");
+
+            heading.className = "card-header text-white";
+
+            heading.style.background = "#530370";
+
+            heading.textContent =
+                submission.courseTitle + " - " + submission.studentEmail;
+
+            card.appendChild(heading);
+
+            const body = document.createElement("div");
+
+            body.className = "card-body";
+
+            const answersTitle = document.createElement("h5");
+
+            answersTitle.textContent = "Student Answers";
+
+            body.appendChild(answersTitle);
+
+            Object.entries(submission.answers || {}).forEach(
+                ([question, answer]) => {
+
+                    const answerBox = document.createElement("div");
+
+                    answerBox.className =
+                        "border rounded p-3 mb-3";
+
+                    const questionText = document.createElement("strong");
+
+                    questionText.textContent = question;
+
+                    const answerText = document.createElement("p");
+
+                    answerText.className = "mb-0 mt-2";
+
+                    answerText.style.whiteSpace = "pre-wrap";
+
+                    answerText.textContent = String(answer);
+
+                    answerBox.appendChild(questionText);
+
+                    answerBox.appendChild(answerText);
+
+                    body.appendChild(answerBox);
+
+                }
+            );
+
+            const marksLabel = document.createElement("label");
+
+            marksLabel.className = "form-label fw-bold";
+
+            marksLabel.textContent =
+                "Marks (out of " + submission.totalMarks + ")";
+
+            const marksInput = document.createElement("input");
+
+            marksInput.type = "number";
+
+            marksInput.className = "form-control mb-3";
+
+            marksInput.min = "0";
+
+            marksInput.max = submission.totalMarks;
+
+            marksInput.step = "0.5";
+
+            marksInput.required = true;
+
+            const feedbackLabel = document.createElement("label");
+
+            feedbackLabel.className = "form-label fw-bold";
+
+            feedbackLabel.textContent = "Teacher Feedback";
+
+            const feedbackInput = document.createElement("textarea");
+
+            feedbackInput.className = "form-control mb-3";
+
+            feedbackInput.rows = 3;
+
+            feedbackInput.placeholder =
+                "Write feedback for the student...";
+
+            feedbackInput.required = true;
+
+            const gradeButton = document.createElement("button");
+
+            gradeButton.className = "btn text-white";
+
+            gradeButton.style.background = "#530370";
+
+            gradeButton.textContent = "Submit Grade";
+
+            gradeButton.addEventListener("click", async () => {
+
+                const score = marksInput.value;
+
+                const feedback = feedbackInput.value.trim();
+
+                if (
+                    score === "" ||
+                    !Number.isFinite(Number(score)) ||
+                    Number(score) < 0 ||
+                    Number(score) > submission.totalMarks
+                ) {
+
+                    alert("Enter valid marks.");
+
+                    return;
+                }
+
+                if (!feedback) {
+
+                    alert("Please write feedback.");
+
+                    return;
+                }
+
+                gradeButton.disabled = true;
+
+                gradeButton.textContent = "Submitting...";
+
+                try {
+
+                    const gradeResponse = await fetch(
+                        `/api/teacher/assignments/${encodeURIComponent(submission._id)}/grade`,
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+
+                            credentials: "same-origin",
+
+                            body: JSON.stringify({
+                                score: Number(score),
+                                feedback: feedback
+                            })
+                        }
+                    );
+
+                    const result = await gradeResponse.json();
+
+                    if (!gradeResponse.ok) {
+                        throw new Error(
+                            result.message || "Could not submit grade."
+                        );
+                    }
+
+                    alert("Assignment graded successfully!");
+
+                    loadSubmissions();
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                    gradeButton.disabled = false;
+
+                    gradeButton.textContent = "Submit Grade";
+
+                }
+
+            });
+
+            body.appendChild(marksLabel);
+
+            body.appendChild(marksInput);
+
+            body.appendChild(feedbackLabel);
+
+            body.appendChild(feedbackInput);
+
+            body.appendChild(gradeButton);
+
+            card.appendChild(body);
+
+            container.appendChild(card);
+
+        });
+
+    } catch (error) {
+
+        container.innerHTML = `
+            <div class="alert alert-danger">
+                ${error.message}
+            </div>
+        `;
+
+    }
+
+}
+
+loadSubmissions();
+
+</script>
+
+</body>
+</html>

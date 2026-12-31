@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Assignments - EduNova</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css"
+        rel="stylesheet">
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark">
+    <div class="container">
+
+        <a class="navbar-brand" href="student-dashboard.html">
+            EduNova
+        </a>
+
+        <ul class="navbar-nav ms-auto">
+
+            <li class="nav-item">
+                <a class="nav-link" href="student-dashboard.html">
+                    Dashboard
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" href="my-courses.html">
+                    My Courses
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link active" href="my-assignments.html">
+                    My Assignments
+                </a>
+            </li>
+
+            <li class="nav-item">
+                <a class="nav-link" href="#" onclick="logout()">
+                    Logout
+                </a>
+            </li>
+
+        </ul>
+
+    </div>
+</nav>
+
+<div class="container mt-5 mb-5">
+
+    <h1 class="text-center">📝 My Assignments</h1>
+
+    <p class="text-center">
+        Complete assignments from your enrolled courses.
+    </p>
+
+    <div class="row mt-4" id="assignmentList"></div>
+
+</div>
+
+<footer class="text-white text-center p-3"
+        style="background:#530370;">
+
+    © 2026 EduNova | Smart Online Learning Platform
+
+</footer>
+
+<script>
+
+async function loadAssignments() {
+
+    const list = document.getElementById("assignmentList");
+
+    try {
+
+        const response = await fetch("/my-courses", {
+            credentials: "same-origin"
+        });
+
+        if (response.status === 401) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to load enrolled courses.");
+        }
+
+        const courses = await response.json();
+
+        list.innerHTML = "";
+
+        if (courses.length === 0) {
+
+            list.innerHTML = `
+                <div class="col-12 text-center">
+                    <h4>You have not enrolled in any course yet.</h4>
+
+                    <a href="courses.html" class="btn explore-btn mt-3">
+                        Browse Courses
+                    </a>
+                </div>
+            `;
+
+            return;
+        }
+
+        courses.forEach(course => {
+
+            list.innerHTML += `
+                <div class="col-md-4 mb-4">
+
+                    <div class="card shadow h-100">
+
+                        <div class="card-body">
+
+                            <h4 class="card-title">
+                                ${course.title}
+                            </h4>
+
+                            <p class="card-text">
+                                ${course.description || "Complete your course assignment."}
+                            </p>
+
+                            <a
+                                href="assignment.html?course=${encodeURIComponent(course.title)}"
+                                class="btn explore-btn">
+
+                                📝 Start Assignment
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            `;
+
+        });
+
+    } catch (error) {
+
+        console.log(error);
+
+        list.innerHTML = `
+            <div class="col-12 text-center text-danger">
+                Unable to load assignments. Please try again.
+            </div>
+        `;
+
+    }
+
+}
+
+async function logout() {
+
+    try {
+
+        await fetch("/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+
+        window.location.href = "login.html";
+
+    } catch (error) {
+
+        alert("Logout failed. Please try again.");
+
+    }
+
+}
+
+loadAssignments();
+
+</script>
+
+</body>
+</html>

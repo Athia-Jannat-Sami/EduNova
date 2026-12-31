@@ -34,10 +34,10 @@
 
             <li class="nav-item">
                 <a class="nav-link"
-                   href="student-dashboard.html">
-                    Dashboard
+                href="my-assignments.html">
+                    My Assignments
                 </a>
-            </li>
+            </li>            
 
             <li class="nav-item">
                 <a class="nav-link"
@@ -191,13 +191,25 @@ async function loadMyCourses() {
                                 ${course.description}
                             </p>
 
-                            <a
-                                href="course-details.html?id=${course._id}"
-                                class="btn explore-btn">
+                            <div class="d-flex gap-2 flex-wrap">
 
-                                Continue Learning
+                                <a
+                                    href="course-details.html?id=${course._id}"
+                                    class="btn explore-btn">
 
-                            </a>
+                                    Continue Learning
+
+                                </a>
+
+                                <a
+                                    href="assignment.html?course=${encodeURIComponent(course.title)}"
+                                    class="btn btn-outline-primary">
+
+                                    📝 Assignment
+
+                                </a>
+
+                            </div>                     
 
                         </div>
 
