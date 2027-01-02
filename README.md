@@ -74,12 +74,26 @@ EduNova/
 │   └── style.css
 │
 ├── images/
+│   └── hero.jpg
+│
+├── index.html
+├── about.html
+├── login.html
+├── register.html
+├── courses.html
+├── my-courses.html
+├── student-dashboard.html
+├── teacher-dashboard.html
+├── quiz.html
+├── assignment.html
+├── assignment-results.html
+├── contact.html
 │
 ├── server.js
 ├── package.json
 ├── package-lock.json
-├── .env
 ├── .gitignore
+├── .env
 └── README.md
 
 ### Open the Application
